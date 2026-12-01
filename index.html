@@ -149,7 +149,7 @@
     <h2>Federal bills, flagged by your values</h2>
     <div class="stats" id="stats"></div>
     <div class="filters">
-      <select id="f-flag"><option value="">Every flag</option><option>URGENT</option><option>SAFE</option><option>NEUTRAL</option></select>
+      <select id="f-flag"><option value="">Every flag</option><option selected>URGENT</option><option>SAFE</option><option>NEUTRAL</option></select>
       <select id="f-phase">
         <option value="">Any stage</option>
         <option value="early">Early — introduced / in committee</option>
@@ -198,7 +198,7 @@ const PHASE_COLOR={early:"var(--early)",middle:"var(--middle)",late:"var(--late)
 const STEPS=["Introduced","Committee","Floor","Passed 1 chamber","Passed both","Law"];
 const PAC_BANDS=[[0,"No PAC money","#7c9471"],[10,"Low PAC funding","#a3b494"],[25,"Moderate PAC funding","#d4a937"],[40,"High PAC funding","#c27a4f"],[101,"Heavily PAC-funded","#a5473d"]];
 const LEAN={left:"Left",lean_left:"Lean Left",center:"Center",lean_right:"Lean Right",right:"Right",unrated:""};
-let META={values:[]}, BILLS=[], MEMBERS={}, ME={reps:[]}, FLAG="", SEL=new Set();
+let META={values:[]}, BILLS=[], MEMBERS={}, ME={reps:[]}, FLAG="URGENT", SEL=new Set();
 
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -335,7 +335,7 @@ function renderBills(){
       ${myVotes(b)}
       <button class="more" onclick="toggle(this,'${esc(b.key)}')">Details, who to call & news</button>
       <div class="detail" hidden></div>
-    </article>`).join(""):'<div class="empty">No bills match these filters.</div>';
+    </article>`).join(""):'<div class="empty">'+(FLAG==="URGENT"?'No bills go against your chosen values right now. Pick “Every flag” above to see all bills.':'No bills match these filters.')+'</div>';
 }
 function toggle(btn,key){
   const box=btn.nextElementSibling; if(!box.hidden){box.hidden=true;return;}
