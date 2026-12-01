@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-11-29T13:03:39Z",
+ "generated_at": "2026-12-01T14:58:31Z",
  "values": [
   {
    "id": "environment",
@@ -51,11 +51,11 @@
    "definition": "Expands (+) or restricts (-) what individuals may legally do, say or choose about their own lives, whoever is affected."
   }
  ],
- "bill_count": 442,
+ "bill_count": 457,
  "news_outlets_verified": true,
  "news_source": "rss",
  "subscribe_url": "https://script.google.com/macros/s/AKfycbzFgt7uhRm0jOlOLfhR00Gw6TEfUQxExc5Wr6vlaEO4gd5ZsMRhEx8CjlYG0rSi0vhG/exec",
  "zip_count": 33791,
  "members_with_money": 539,
- "members_with_totals": 515
+ "members_with_totals": 516
 }
