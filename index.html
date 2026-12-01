@@ -113,11 +113,20 @@
   footer{border-top:1.5px solid var(--rule);margin-top:30px;padding:18px 0 50px;font-size:13px;color:#555}
   footer p{max-width:820px}
   [hidden]{display:none!important}
+  .donwrap{position:relative}
+  .pill{background:var(--ink,#2e2e2e);color:#fff;border:0;border-radius:999px;padding:4px 13px;font:600 12px/1.4 inherit;cursor:pointer;white-space:nowrap}
+  .donpop{position:absolute;right:0;top:calc(100% + 8px);width:min(320px,86vw);background:#efece4;border:1px solid #d9d4c7;
+    border-radius:6px;padding:12px 14px;font-size:14px;line-height:1.45;box-shadow:0 6px 20px rgba(0,0,0,.08);z-index:20;font-weight:400}
+  .donpop .dbtn{display:table;margin-top:10px;background:#2e2e2e;color:#fff;border-radius:999px;padding:7px 16px;text-decoration:none;font-weight:600}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="topbar"><span>Stay Curious</span><span class="sub" id="updated">Federal Bill Watch</span></div>
+  <div class="topbar"><span>Stay Curious</span>
+    <span class="donwrap" id="donwrap" hidden><button type="button" class="pill" id="donbtn" aria-expanded="false">♥ Keep it free</button>
+      <div class="donpop" id="donpop" hidden>Bill Watch is free, ad-free and volunteer run. A few dollars covers the cost of the API
+        connections and AI reading of every bill. Donations <b>never</b> affect how bills are rated.
+        <a class="dbtn" id="donlink" target="_blank" rel="noopener">Chip in</a></div></span></div>
   <h1>Federal Bill Watch</h1>
   <p class="lede">Enter your ZIP code and choose what matters to you. You'll see the federal bills moving
     through Congress, how each one lines up with your values, and exactly who represents you — with their
@@ -188,6 +197,7 @@
       matched to each bill's topic by AI; outlet leanings are approximate.</p>
     <p><b>Privacy:</b> your ZIP code and choices stay in your browser — nothing is sent or stored.
       Not affiliated with any government agency, party or campaign.</p>
+    <p class="small muted" id="updated"></p>
     <p class="muted" id="footmeta"></p>
   </footer>
 </div>
@@ -209,8 +219,9 @@ const getJSON=u=>fetch(u,{cache:"no-cache"}).then(r=>{if(!r.ok)throw new Error(u
 
 async function init(){
   META=await getJSON("data/meta.json");
+  if(META.donate_url){ $("donwrap").hidden=false; $("donlink").href=/^https?:\/\//i.test(META.donate_url)?META.donate_url:"#"; }
   $("updated").textContent=`Updated ${new Date(META.generated_at).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"})}`;
-  $("footmeta").textContent=`${META.bill_count} open federal bills · ${META.zip_count.toLocaleString()} ZIP codes mapped · data refreshed ${new Date(META.generated_at).toLocaleString()}`;
+  $("footmeta").textContent=`${META.bill_count} open federal bills · ${META.zip_count.toLocaleString()} ZIP codes mapped`;
   $("state").innerHTML=Object.entries(STATES).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
   const h=new URLSearchParams(location.hash.slice(1));
   const OLD={};META.values.forEach(v=>(v.replaces||[]).forEach(o=>OLD[o]=v.id));
@@ -302,6 +313,8 @@ function renderStats(){
   const BLURB={URGENT:"Misaligned with your values",SAFE:"Aligned with your values"};
   $("stats").innerHTML=Object.keys(c).map(k=>`<button class="stat ${k} ${FLAG===k?"on":""}" onclick="pickFlag('${k}')"><b>${c[k]}</b><span>${k}</span>${BLURB[k]?`<small>${BLURB[k]}</small>`:""}</button>`).join("");
 }
+$("donbtn").addEventListener("click",e=>{const p=$("donpop");p.hidden=!p.hidden;e.currentTarget.setAttribute("aria-expanded",String(!p.hidden));e.stopPropagation();});
+document.addEventListener("click",e=>{if(!e.target.closest("#donwrap"))$("donpop").hidden=true;});
 function pickFlag(k){FLAG=FLAG===k?"":k;$("f-flag").value=FLAG;renderStats();renderBills();}
 ["f-flag","f-phase","f-text"].forEach(id=>$(id).addEventListener("input",()=>{FLAG=$("f-flag").value;renderStats();renderBills();}));
 

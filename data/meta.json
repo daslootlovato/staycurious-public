@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-01T19:15:25Z",
+ "generated_at": "2026-12-01T19:27:01Z",
  "values": [
   {
    "id": "environment",
@@ -55,6 +55,7 @@
  "news_outlets_verified": true,
  "news_source": "rss",
  "subscribe_url": "https://script.google.com/macros/s/AKfycbzFgt7uhRm0jOlOLfhR00Gw6TEfUQxExc5Wr6vlaEO4gd5ZsMRhEx8CjlYG0rSi0vhG/exec",
+ "donate_url": "",
  "zip_count": 33791,
  "members_with_money": 539,
  "members_with_totals": 516
