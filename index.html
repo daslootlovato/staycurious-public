@@ -145,6 +145,7 @@
   details.act[open]>summary{border-bottom:1px solid var(--line)}
   .actb{padding:12px 14px}
   @media (max-width:700px){.g3,.g4{grid-template-columns:1fr}.ddh{display:none}}
+  .vblurb{display:block;font-size:12px;font-weight:400;color:var(--muted);line-height:1.35;margin-top:2px}
 </style>
 </head>
 <body>
@@ -200,11 +201,17 @@
     <div class="signup" id="signup" hidden>
       <h2 style="margin-top:10px">Get an email when it matters</h2>
       <p class="small" style="max-width:640px">We'll email you only when a federal bill <b>misaligned with the values
-        you kept</b> is new or moves forward (at most once every 4 days), with who represents ZIP
+        you kept</b> is new or moves forward, on the schedule you pick below, with who represents ZIP
         <b id="su-zip"></b> and how to reach them. You'll confirm by email first, and every email has a one-click
         unsubscribe link. Your email is used for nothing else.</p>
       <form id="su-form" autocomplete="on">
         <input type="email" id="su-email" placeholder="you@example.com" required style="min-width:260px">
+        <select id="su-cadence" aria-label="How often">
+          <option value="4">Every update (about every 4 days)</option>
+          <option value="7">Weekly</option>
+          <option value="14">Every 2 weeks</option>
+          <option value="30">Monthly</option>
+        </select>
         <input type="text" name="website" id="su-hp" tabindex="-1" autocomplete="off" style="position:absolute;left:-5000px" aria-hidden="true">
         <button class="go" type="submit" style="margin-top:0">Sign me up</button>
       </form>
@@ -254,7 +261,7 @@ async function init(){
   const OLD={};META.values.forEach(v=>(v.replaces||[]).forEach(o=>OLD[o]=v.id));
   const pre=h.get("v")?[...new Set(h.get("v").split(",").map(x=>OLD[x]||x))]:META.values.map(v=>v.id);
   SEL=new Set(pre);
-  $("vals").innerHTML=META.values.map(v=>`<label class="val ${SEL.has(v.id)?"":"off"}"><input type="checkbox" value="${esc(v.id)}" ${SEL.has(v.id)?"checked":""}><span>${esc(v.label)}</span></label>`).join("");
+  $("vals").innerHTML=META.values.map(v=>`<label class="val ${SEL.has(v.id)?"":"off"}"><input type="checkbox" value="${esc(v.id)}" ${SEL.has(v.id)?"checked":""}><span>${esc(v.label)}${v.blurb?`<small class="vblurb">${esc(v.blurb)}</small>`:""}</span></label>`).join("");
   $("vals").addEventListener("change",e=>{e.target.closest(".val").classList.toggle("off",!e.target.checked)});
   if(h.get("zip")){ $("zip").value=h.get("zip"); submit(); }
 }
@@ -375,7 +382,7 @@ function renderBills(){
         :'<p class="small muted" style="margin-top:10px">This bill doesn\'t clearly advance or work against the values you kept.</p>'}
       ${myVotes(b)}
       <details class="dd" ontoggle="fillDD(this,'${esc(b.key)}','details')"><summary><span class="ddt">Additional details</span><span class="ddh">What it does · Who's affected · Why it was introduced · Implications</span></summary><div class="ddb"></div></details>
-      <details class="dd" ontoggle="fillDD(this,'${esc(b.key)}','action')"><summary><span class="ddt">Take action</span><span class="ddh">Contact your representatives · Start a petition</span></summary><div class="ddb"></div></details>
+      <details class="dd" ontoggle="fillDD(this,'${esc(b.key)}','action')"><summary><span class="ddt">Take action</span><span class="ddh">Contact your representatives · Start a petition · Get involved</span></summary><div class="ddb"></div></details>
       <details class="dd" ontoggle="fillDD(this,'${esc(b.key)}','news')"><summary><span class="ddt">Related news &amp; context</span><span class="ddh">${newsHint(b.news)}</span></summary><div class="ddb"></div></details>
     </article>`).join(""):'<div class="empty">'+(FLAG==="URGENT"?'No bills go against your chosen values right now. Pick “Every flag” above to see all bills.':'No bills match these filters.')+'</div>';
 }
@@ -414,7 +421,10 @@ function fillDD(el,key,kind){
         <div class="g3">${ME.reps.map(m=>`<div class="box"><h4>${esc(m.title)} ${esc(m.name)}</h4>
           ${m.phone?`📞 <a href="tel:${esc(m.phone)}">${esc(m.phone)}</a><br>`:""}${m.contact_form?`✉️ <a href="${safeUrl(m.contact_form)}" target="_blank" rel="noopener">Contact form</a>`:""}</div>`).join("")}</div>
         ${talkingPoints(b,f.flag)}</div></details>
-      <a class="act" href="https://www.change.org/start-a-petition" target="_blank" rel="noopener">✍️ Start a petition about ${esc(b.label)} on Change.org <span>↗</span></a>`;
+      <a class="act" href="https://www.change.org/search?q=${encodeURIComponent(b.label+" "+(b.short_title||b.title||"").replace(/\s*\(.*?\)\s*/g," ").trim())}" target="_blank" rel="noopener">🔎 Find existing petitions about ${esc(b.label)} on Change.org <span>↗</span></a>
+      <a class="act" href="https://www.change.org/start-a-petition" target="_blank" rel="noopener">✍️ Start a petition about ${esc(b.label)} on Change.org <span>↗</span></a>
+      <a class="act" href="https://www.idealist.org/en/volunteer" target="_blank" rel="noopener">🤝 Get Involved in Organizations Near You <span>↗</span></a>
+      <p class="small muted">Links go to outside sites. Listing a site isn't an endorsement of any group on it.</p>`;
   } else {
     body.innerHTML=newsHtml(b.news);
   }
@@ -443,7 +453,7 @@ $("su-form").addEventListener("submit",async e=>{
   msg.textContent="Sending…";
   try{
     await fetch(META.subscribe_url,{method:"POST",mode:"no-cors",
-      body:new URLSearchParams({email,zip,values:[...SEL].join(","),website:$("su-hp").value})});
+      body:new URLSearchParams({email,zip,values:[...SEL].join(","),cadence:$("su-cadence").value,website:$("su-hp").value})});
     msg.innerHTML="<b>Almost done:</b> check your inbox (and spam folder) for a confirmation email from us.";
     $("su-form").reset();
   }catch(err){ msg.textContent="Something went wrong. Please try again in a minute."; }

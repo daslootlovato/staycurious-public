@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-02T20:30:07Z",
+ "generated_at": "2026-12-02T20:49:41Z",
  "values": [
   {
    "id": "environment",
@@ -38,17 +38,20 @@
   {
    "id": "equality",
    "label": "Equality",
-   "definition": "Treats people the same under the law and gives equal access to rights and opportunities, whoever they are (+); or creates unequal treatment for any group (-)."
+   "definition": "Treats people the same under the law and gives equal access to rights and opportunities, whoever they are (+); or creates unequal treatment for any group (-).",
+   "blurb": "Bills that directly affect the rights of all people, and whether everyone is treated the same under the law."
   },
   {
    "id": "justice",
    "label": "Justice",
-   "definition": "Makes legal processes fairer, more consistent and more accountable for everyone, including due process and real remedies for harm (+); or less so (-)."
+   "definition": "Makes legal processes fairer, more consistent and more accountable for everyone, including due process and real remedies for harm (+); or less so (-).",
+   "blurb": "Laws and legal processes that affect you and your fellow constituents, and whether they're fair, consistent and accountable."
   },
   {
    "id": "personal_freedom",
    "label": "Personal freedom",
-   "definition": "Expands (+) or restricts (-) what individuals may legally do, say or choose about their own lives, whoever is affected."
+   "definition": "Expands (+) or restricts (-) what individuals may legally do, say or choose about their own lives, whoever is affected.",
+   "blurb": "Bills that expand or limit anyone's ability to live their life their own way, as long as it doesn't restrict someone else's."
   }
  ],
  "bill_count": 457,
