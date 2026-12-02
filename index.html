@@ -118,6 +118,33 @@
   .donpop{position:absolute;right:0;top:calc(100% + 8px);width:min(320px,86vw);background:#efece4;border:1px solid #d9d4c7;
     border-radius:6px;padding:12px 14px;font-size:14px;line-height:1.45;box-shadow:0 6px 20px rgba(0,0,0,.08);z-index:20;font-weight:400}
   .donpop .dbtn{display:table;margin-top:10px;background:#2e2e2e;color:#fff;border-radius:999px;padding:7px 16px;text-decoration:none;font-weight:600}
+  h3.pe{font-family:var(--serif);font-style:italic;font-weight:600;font-size:19px;margin:16px 0 6px}
+  .pex p{margin:0 0 8px}
+  .pex.clamp{max-height:9.6em;overflow:hidden;position:relative}
+  .pex.clamp:after{content:"";position:absolute;left:0;right:0;bottom:0;height:3em;background:linear-gradient(rgba(251,251,249,0),var(--card))}
+  button.readmore{background:none;border:0;padding:0;font:inherit;font-size:13px;font-weight:600;color:var(--ink);text-decoration:underline;cursor:pointer}
+  details.dd{border-top:1px solid var(--line);margin-top:12px}
+  details.dd>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:12px 0;cursor:pointer}
+  details.dd>summary::-webkit-details-marker{display:none}
+  details.dd>summary:before{content:"";flex:0 0 auto;width:0;height:0;border-style:solid;border-width:5px 0 5px 8px;border-color:transparent transparent transparent var(--urgent);transition:transform .15s}
+  details.dd[open]>summary:before{transform:rotate(90deg)}
+  .ddt{font-family:var(--serif);font-style:italic;font-weight:600;font-size:20px;line-height:1.2}
+  .ddh{color:var(--muted);font-size:13px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .ddb{padding:2px 0 8px}
+  .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .g3 .box ul,.g4 .box ul{margin:0;padding-left:18px}.g3 .box li,.g4 .box li{margin:3px 0;font-size:14px}
+  .box.tax{background:#f7efe9;border-color:#e2c9bd}.box.tax h4{color:var(--urgent)}
+  h4.sub{font-family:var(--serif);font-style:italic;font-size:17px;margin:16px 0 8px}
+  details.crs{margin-top:12px}
+  .act{display:block;margin:10px 0;border:1.5px solid var(--ink);border-radius:6px;background:#fff;color:var(--ink);text-decoration:none}
+  details.act>summary,a.act{padding:12px 16px;font-weight:700;font-size:16px;cursor:pointer;list-style:none}
+  details.act>summary::-webkit-details-marker{display:none}
+  details.act>summary:after{content:"＋";float:right}details.act[open]>summary:after{content:"－"}
+  a.act span{float:right}
+  a.act:hover,details.act>summary:hover{background:var(--ink);color:#fff}
+  details.act[open]>summary{border-bottom:1px solid var(--line)}
+  .actb{padding:12px 14px}
+  @media (max-width:700px){.g3,.g4{grid-template-columns:1fr}.ddh{display:none}}
 </style>
 </head>
 <body>
@@ -341,37 +368,56 @@ function renderBills(){
       <div class="top"><span class="chip ${f.flag}">${f.flag}</span><span class="label">${esc(b.label)}</span><span class="chip lvl">Federal</span></div>
       <div class="title">${esc(b.short_title||b.title)}</div>
       ${b.short_title&&b.short_title!==b.title?`<div class="small muted">${esc(b.title)}</div>`:""}
-      ${b.one?`<p style="margin:8px 0 0">${esc(b.one)}</p>`:""}
       ${track(b.stage||{})}
-      ${f.why.length?`<ul class="why">${f.why.map(w=>`<li class="${w.score<0?"neg":"pos"}"><span class="mk">${w.score<0?"▼":"▲"}</span><span><b>${esc(w.label)}:</b> ${esc(w.reason)}</span></li>`).join("")}</ul>`
+      <h3 class="pe">In plain English</h3>
+      ${plainEnglish(b)}
+      ${f.why.length?`<h4 class="sub" style="margin-top:14px">How it lines up with your values</h4><ul class="why">${f.why.map(w=>`<li class="${w.score<0?"neg":"pos"}"><span class="mk">${w.score<0?"▼":"▲"}</span><span><b>${esc(w.label)}:</b> ${esc(w.reason)}</span></li>`).join("")}</ul>`
         :'<p class="small muted" style="margin-top:10px">This bill doesn\'t clearly advance or work against the values you kept.</p>'}
       ${myVotes(b)}
-      <button class="more" onclick="toggle(this,'${esc(b.key)}')">Details, who to call & news</button>
-      <div class="detail" hidden></div>
+      <details class="dd" ontoggle="fillDD(this,'${esc(b.key)}','details')"><summary><span class="ddt">Additional details</span><span class="ddh">What it does · Who's affected · Why it was introduced · Implications</span></summary><div class="ddb"></div></details>
+      <details class="dd" ontoggle="fillDD(this,'${esc(b.key)}','action')"><summary><span class="ddt">Take action</span><span class="ddh">Contact your representatives · Start a petition</span></summary><div class="ddb"></div></details>
+      <details class="dd" ontoggle="fillDD(this,'${esc(b.key)}','news')"><summary><span class="ddt">Related news &amp; context</span><span class="ddh">${newsHint(b.news)}</span></summary><div class="ddb"></div></details>
     </article>`).join(""):'<div class="empty">'+(FLAG==="URGENT"?'No bills go against your chosen values right now. Pick “Every flag” above to see all bills.':'No bills match these filters.')+'</div>';
 }
-function toggle(btn,key){
-  const box=btn.nextElementSibling; if(!box.hidden){box.hidden=true;return;}
+function plainEnglish(b){
+  const paras=String(b.summary||b.one||"").split(/\n\s*\n/).filter(Boolean);
+  if(!paras.length) return '<p class="muted small">Summary coming with the next update.</p>';
+  const long=paras.join(" ").length>650;
+  return `<div class="pex${long?" clamp":""}">${paras.map(p=>`<p>${esc(p)}</p>`).join("")}</div>`+
+    (long?`<button type="button" class="readmore" onclick="const c=this.previousElementSibling;c.classList.toggle('clamp');this.textContent=c.classList.contains('clamp')?'Read full summary ↓':'Show less ↑'">Read full summary ↓</button>`:"");
+}
+function newsHint(n){
+  if(!n) return "Not checked yet";
+  const k=(n.articles||[]).length; return k?`${k} article${k==1?"":"s"} from rated outlets`:"No related news yet";
+}
+function fillDD(el,key,kind){
+  if(!el.open) return; const body=el.querySelector(".ddb"); if(body.dataset.done) return; body.dataset.done=1;
   const b=BILLS.find(x=>x.key===key), i=b.imp||{}, f=flagOf(b);
-  const concerns=(b.cost_flag?`<li><b>Cost to taxpayers: ${esc(b.cost_flag)}</b></li>`:"")+(i.concerns||[]).map(x=>`<li>${esc(x)}</li>`).join("");
-  const sponsors=(b.sponsors||[]).map(x=>esc(x.name)).join(", ");
-  box.innerHTML=`<h3>In plain English</h3><p>${esc(b.summary)}</p>
-    <div class="cols"><div class="box"><h4>What it does</h4>${list(b.does)}</div><div class="box"><h4>Who's affected</h4>${list(b.who)}</div></div>
-    <h3>Potential implications</h3>
-    <div class="cols"><div class="box"><h4>Possible benefits</h4>${list(i.benefits)}</div>
-      <div class="box"><h4>Possible concerns</h4>${concerns?`<ul>${concerns}</ul>`:'<p class="muted small">None noted.</p>'}
-        ${(i.unknowns||[]).length?`<h4 style="margin-top:10px">Unknowns</h4>${list(i.unknowns)}`:""}</div>
-      <div class="box"><h4>Who introduced it, and why</h4>
-        ${sponsors?`<ul><li>${sponsors}${b.cosponsors?` (+ ${esc(b.cosponsors)} cosponsor${b.cosponsors==1?"":"s"})`:""}</li>${b.introduced?`<li>Introduced ${esc(b.introduced)}</li>`:""}</ul>`:""}
-        ${b.purpose?`<p>${esc(b.purpose)}</p>`:'<p class="muted">Being written — check back after the next update.</p>'}</div></div>
-    ${b.crs?`<details><summary>Congressional Research Service summary</summary><p class="small">${esc(b.crs)}</p></details>`:""}
-    <h3>Who to call about it</h3>
-    <div class="cols">${ME.reps.map(m=>`<div class="box"><h4>${esc(m.title)} ${esc(m.name)}</h4>
-      ${m.phone?`📞 <a href="tel:${esc(m.phone)}">${esc(m.phone)}</a><br>`:""}${m.contact_form?`✉️ <a href="${safeUrl(m.contact_form)}" target="_blank" rel="noopener">Contact form</a>`:""}</div>`).join("")}</div>
-    ${talkingPoints(b,f.flag)}
-    <h3>Related news & context</h3>${newsHtml(b.news)}
-    <p class="small"><a href="${safeUrl(b.url)}" target="_blank" rel="noopener">Official bill page on Congress.gov ↗</a></p>`;
-  box.hidden=false;
+  if(kind==="details"){
+    const sponsors=(b.sponsors||[]).map(x=>esc(x.name)).join(", ");
+    body.innerHTML=`<div class="g3">
+        <div class="box"><h4>What it does</h4>${list(b.does)}</div>
+        <div class="box"><h4>Who's affected</h4>${list(b.who)}</div>
+        <div class="box"><h4>Who introduced it, and why</h4>
+          ${sponsors?`<ul><li>${sponsors}${b.cosponsors?` (+ ${esc(b.cosponsors)} cosponsor${b.cosponsors==1?"":"s"})`:""}</li>${b.introduced?`<li>Introduced ${esc(b.introduced)}</li>`:""}</ul>`:""}
+          ${b.purpose?`<p class="small">${esc(b.purpose)}</p>`:'<p class="muted small">Being written — check back after the next update.</p>'}</div></div>
+      <h4 class="sub">Potential implications</h4>
+      <div class="${b.cost_flag?"g4":"g3"}">
+        <div class="box"><h4>Possible benefits</h4>${(i.benefits||[]).length?list(i.benefits):'<p class="muted small">None noted.</p>'}</div>
+        <div class="box"><h4>Possible concerns</h4>${(i.concerns||[]).length?list(i.concerns):'<p class="muted small">None noted.</p>'}</div>
+        <div class="box"><h4>Unknowns</h4>${(i.unknowns||[]).length?list(i.unknowns):'<p class="muted small">None noted.</p>'}</div>
+        ${b.cost_flag?`<div class="box tax"><h4>Taxpayer burden</h4><p class="small">${esc(b.cost_flag)}</p></div>`:""}</div>
+      ${b.crs?`<details class="crs"><summary>Congressional Research Service summary</summary><p class="small">${esc(b.crs)}</p></details>`:""}
+      <p class="small"><a href="${safeUrl(b.url)}" target="_blank" rel="noopener">Official bill page on Congress.gov ↗</a></p>`;
+  } else if(kind==="action"){
+    body.innerHTML=`<details class="act" open><summary>📞 Contact your representatives</summary><div class="actb">
+        <div class="g3">${ME.reps.map(m=>`<div class="box"><h4>${esc(m.title)} ${esc(m.name)}</h4>
+          ${m.phone?`📞 <a href="tel:${esc(m.phone)}">${esc(m.phone)}</a><br>`:""}${m.contact_form?`✉️ <a href="${safeUrl(m.contact_form)}" target="_blank" rel="noopener">Contact form</a>`:""}</div>`).join("")}</div>
+        ${talkingPoints(b,f.flag)}</div></details>
+      <a class="act" href="https://www.change.org/start-a-petition" target="_blank" rel="noopener">✍️ Start a petition about ${esc(b.label)} on Change.org <span>↗</span></a>`;
+  } else {
+    body.innerHTML=newsHtml(b.news);
+  }
 }
 function talkingPoints(b,flag){
   const tp=b.tp||{}, zip=$("zip").value.trim(), name=b.short_title||b.title;
