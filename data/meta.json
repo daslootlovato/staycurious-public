@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-04T04:22:00Z",
+ "generated_at": "2026-12-04T04:43:27Z",
  "values": [
   {
    "id": "environment",
@@ -61,5 +61,5 @@
  "donate_url": "https://buy.stripe.com/eVq3cwbKic6mekx7jKg7e00",
  "zip_count": 33791,
  "members_with_money": 539,
- "members_with_totals": 516
+ "members_with_totals": 525
 }
