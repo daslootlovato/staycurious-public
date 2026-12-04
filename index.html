@@ -159,6 +159,8 @@
   .topbar{align-items:center}
   .topbar>span:first-child{font-family:"Tinos","Times New Roman",serif;font-size:25px;font-weight:700}
   @media (max-width:600px){.topbar>span:first-child{font-size:23px}}
+  .rp{display:inline-block;margin-top:14px;font-size:13px;color:var(--muted);text-decoration:underline}
+  .rp:hover{color:var(--urgent)}
 </style>
 </head>
 <body>
@@ -245,6 +247,7 @@
       matched to each bill's topic by AI; outlet leanings are approximate.</p>
     <p><b>Privacy:</b> your ZIP code and choices stay in your browser — nothing is sent or stored.
       Not affiliated with any government agency, party or campaign.</p>
+    <p class="small" id="rpsite" hidden><a id="rpsitelink" target="_blank" rel="noopener">⚑ Report a problem with the site</a></p>
     <p class="small muted" id="updated"></p>
     <p class="muted" id="footmeta"></p>
   </footer>
@@ -268,6 +271,7 @@ const getJSON=u=>fetch(u,{cache:"no-cache"}).then(r=>{if(!r.ok)throw new Error(u
 
 async function init(){
   META=await getJSON("data/meta.json");
+  if(META.report_url){ $("rpsite").hidden=false; $("rpsitelink").href=reportUrl("Whole site").replace(/&amp;/g,"&"); }
   if(META.donate_url){ $("donwrap").hidden=false; $("donlink").href=/^https?:\/\//i.test(META.donate_url)?META.donate_url:"#"; }
   $("updated").textContent=`Updated ${new Date(META.generated_at).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"})}`;
   $("footmeta").textContent=`${META.bill_count} open federal bills · ${META.zip_count.toLocaleString()} ZIP codes mapped`;
@@ -399,7 +403,12 @@ function renderBills(){
       <details class="dd" ontoggle="fillDD(this,'${esc(b.key)}','details')"><summary><span class="ddt">Additional details</span><span class="ddh">What it does · Who's affected · Why it was introduced · Implications</span></summary><div class="ddb"></div></details>
       <details class="dd" ontoggle="fillDD(this,'${esc(b.key)}','action')"><summary><span class="ddt">Take action</span><span class="ddh">Contact your representatives · Start a petition · Get involved</span></summary><div class="ddb"></div></details>
       <details class="dd" ontoggle="fillDD(this,'${esc(b.key)}','news')"><summary><span class="ddt">Related news &amp; context</span><span class="ddh">${newsHint(b.news)}</span></summary><div class="ddb"></div></details>
+      ${META.report_url?`<a class="rp" href="${reportUrl(b.label+" – "+(b.short_title||b.title||""))}" target="_blank" rel="noopener">⚑ Report a problem with this bill</a>`:""}
     </article>`).join(""):'<div class="empty">'+(FLAG==="URGENT"?'No bills go against your chosen values right now. Pick “Every flag” above to see all bills.':'No bills match these filters.')+'</div>';
+}
+function reportUrl(what){
+  const u=String(META.report_url||""); if(!/^https:\/\/docs\.google\.com\/forms\//.test(u)) return "#";
+  return esc(u.replace("BILLHERE",encodeURIComponent(what)));
 }
 function plainEnglish(b){
   const paras=String(b.summary||b.one||"").split(/\n\s*\n/).filter(Boolean);
