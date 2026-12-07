@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-05T03:19:41Z",
+ "generated_at": "2026-12-07T23:29:48Z",
  "values": [
   {
    "id": "environment",
@@ -54,7 +54,7 @@
    "blurb": "Bills that expand or limit anyone's ability to live their life their own way, as long as it doesn't restrict someone else's."
   }
  ],
- "bill_count": 457,
+ "bill_count": 451,
  "news_outlets_verified": true,
  "news_source": "rss",
  "subscribe_url": "https://script.google.com/macros/s/AKfycbzFgt7uhRm0jOlOLfhR00Gw6TEfUQxExc5Wr6vlaEO4gd5ZsMRhEx8CjlYG0rSi0vhG/exec",
