@@ -174,14 +174,17 @@
   .topbar{align-items:center}
   .topbar>span:first-child{font-family:"Tinos","Times New Roman",serif;font-size:25px;font-weight:700}
   @media (max-width:600px){.topbar>span:first-child{font-size:23px}}
+  .topbar .brand{display:flex;align-items:center;gap:10px}
+  .topbar .brand img{display:block;flex:0 0 36px}
+  @media (max-width:600px){#donbtn .heart{font-size:1.3em;line-height:0;vertical-align:-.08em}}
   .rp{display:inline-block;margin-top:14px;font-size:13px;color:var(--muted);text-decoration:underline}
   .rp:hover{color:var(--urgent)}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="topbar"><span>Stay Curious</span>
-    <span class="donwrap" id="donwrap" hidden><button type="button" class="pill" id="donbtn" aria-expanded="false">♥ Keep it free</button>
+  <div class="topbar"><span class="brand"><img src="img/logo-96.png" width="36" height="36" alt="">Stay Curious</span>
+    <span class="donwrap" id="donwrap" hidden><button type="button" class="pill" id="donbtn" aria-expanded="false"><span class="heart" aria-hidden="true">♥</span> Keep it free</button>
       <div class="donpop" id="donpop" hidden>Bill Watch is free, ad-free and volunteer run. A few dollars covers the cost of the API
         connections and AI reading of every bill. Donations <b>never</b> affect how bills are rated.
         <a class="dbtn" id="donlink" target="_blank" rel="noopener">Chip in</a></div></span></div>
