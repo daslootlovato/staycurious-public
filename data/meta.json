@@ -1,9 +1,10 @@
 {
- "generated_at": "2026-12-08T01:09:32Z",
+ "generated_at": "2026-12-08T01:58:44Z",
  "values": [
   {
    "id": "environment",
-   "label": "Environmental protection (water, air, land, ecosystems)",
+   "label": "Environmental protection",
+   "blurb": "Water, air, land and ecosystems, and how well the protections for them are enforced.",
    "definition": "Protects (+) or harms (-) the cleanliness, safety or availability of water, air and land that people, animals and ecosystems rely on, and how well those protections are enforced.",
    "replaces": [
     "water",
