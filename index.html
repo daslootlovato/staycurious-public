@@ -156,6 +156,7 @@
   .sufab{position:fixed;right:16px;bottom:16px;z-index:30;background:var(--ink);color:#fff;border:0;border-radius:999px;
     padding:14px 24px;font:700 17px/1 inherit;box-shadow:0 6px 18px rgba(0,0,0,.18);cursor:pointer;transition:opacity .2s}
   .sufab.gone{opacity:0;pointer-events:none}
+  .sufab .env{font-size:1.5em;vertical-align:-.12em;line-height:0;margin-right:2px}
   @media (max-width:600px){#su-email,#su-cadence{min-width:0!important;width:100%;max-width:100%;box-sizing:border-box}}
   .topbar{align-items:center}
   .topbar>span:first-child{font-family:"Tinos","Times New Roman",serif;font-size:25px;font-weight:700}
@@ -487,7 +488,7 @@ $("su-form").addEventListener("submit",async e=>{
 });
 init().catch(e=>{$("err").textContent="The bill data couldn't be loaded. Please try again shortly.";$("err").hidden=false;});
 </script>
-<button type="button" class="sufab" id="sufab">✉ Sign Up</button>
+<button type="button" class="sufab" id="sufab"><span class="env" aria-hidden="true">✉</span> Sign Up</button>
 <script>
 (function(){
   const fab=document.getElementById("sufab");
