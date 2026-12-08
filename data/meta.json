@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-08T00:17:02Z",
+ "generated_at": "2026-12-08T00:47:39Z",
  "values": [
   {
    "id": "environment",
@@ -57,7 +57,7 @@
  "bill_count": 451,
  "news_outlets_verified": true,
  "news_source": "rss",
- "subscribe_url": "https://script.google.com/macros/s/AKfycbyWjE-JU0MgEOVCTAg8L95d4PJeMPFTnSy4BTuld3luOF64JVGs05aFTyZwceC9c3St/exec",
+ "subscribe_url": "https://script.google.com/macros/s/AKfycbxa-NHHEwD5M93w8FyvReG3dCMueHUNLHD9pJtduVpa8tX-QP0FQoMR_kLokBdvsNju/exec",
  "donate_url": "https://buy.stripe.com/eVq3cwbKic6mekx7jKg7e00",
  "report_url": "https://docs.google.com/forms/d/e/1FAIpQLSdiTQCbNPCGTESzzFaG6CauddySQs9RLijPPovHUH07yGiR-Q/viewform?usp=pp_url&entry.2092238618=BILLHERE",
  "zip_count": 33791,
