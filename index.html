@@ -94,9 +94,9 @@
   .card.pinged{animation:ping 2.6s ease-out}
   @keyframes ping{0%,35%{box-shadow:0 0 0 4px rgba(46,46,46,.35)}100%{box-shadow:0 0 0 0 rgba(46,46,46,0)}}
   .card{scroll-margin-top:16px}
-  .finder{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px 18px;margin:0 0 26px}
-  .finder label{display:block;font-weight:700;margin-bottom:8px}
-  form.findrow{display:flex;gap:8px;background:none;border:0;padding:0;max-width:760px;border-radius:0}
+  .finder{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:26px 28px;margin:0 0 26px;max-width:760px}
+  .finder label{display:block;font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px}
+  form.findrow{display:flex;gap:8px;background:none;border:0;padding:0;max-width:none;border-radius:0}
   .findrow input{flex:1;min-width:0;font-size:16px;padding:11px 14px}
   .findrow .go{margin:0;padding:11px 20px}
   #found:not(:empty){margin-top:16px}
@@ -520,6 +520,7 @@ async function runFind(e){
 }
 function clearFind(){ $("find").value=""; $("found").innerHTML=""; history.replaceState(null,"",location.pathname+location.hash); }
 $("findform").addEventListener("submit",runFind);
+if(matchMedia("(max-width:600px)").matches) $("find").placeholder="Bill number or name";
 { const pre=new URLSearchParams(location.search).get("bill"); if(pre){ $("find").value=pre; setTimeout(()=>runFind().then(()=>$("found").scrollIntoView({block:"start"})),300); } }
 
 function cardHTML(b,f){
