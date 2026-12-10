@@ -90,6 +90,24 @@
   .stat{display:flex;flex-direction:column;justify-content:flex-start}
   .stat small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
   .stat.on small{color:inherit;opacity:.9}
+
+  .card.pinged{animation:ping 2.6s ease-out}
+  @keyframes ping{0%,35%{box-shadow:0 0 0 4px rgba(46,46,46,.35)}100%{box-shadow:0 0 0 0 rgba(46,46,46,0)}}
+  .card{scroll-margin-top:16px}
+  .finder{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px 18px;margin:0 0 26px}
+  .finder label{display:block;font-weight:700;margin-bottom:8px}
+  form.findrow{display:flex;gap:8px;background:none;border:0;padding:0;max-width:760px;border-radius:0}
+  .findrow input{flex:1;min-width:0;font-size:16px;padding:11px 14px}
+  .findrow .go{margin:0;padding:11px 20px}
+  #found:not(:empty){margin-top:16px}
+  .fhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 0 12px;font-size:14px}
+  .fhead button{background:none;border:0;color:var(--ink);text-decoration:underline;cursor:pointer;font:inherit;white-space:nowrap}
+  .gone{border:1px solid var(--line);border-left:6px solid var(--ink);border-radius:4px;padding:16px 18px;margin-bottom:14px;background:#fff}
+  .gone .big{font-family:"Tinos","Times New Roman",serif;font-size:24px;font-weight:700;line-height:1.2;margin:0 0 6px}
+  .gone.law{border-left-color:var(--safe)} .gone.dead{border-left-color:var(--urgent)}
+  .gone .big b{letter-spacing:.04em}
+  .closedhd{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:18px 0 8px}
+  @media (max-width:600px){form.findrow{flex-direction:column}.findrow .go{width:100%}.gone .big{font-size:21px}}
   .filters{display:flex;gap:10px;flex-wrap:wrap;padding-bottom:20px;border-bottom:1px solid var(--line)}
   .filters select,.filters input{font-size:14px;padding:9px 12px}
   .filters input{flex:1;min-width:200px}
@@ -192,6 +210,13 @@
   <p class="lede">Enter your ZIP code and choose what matters to you. You'll see the federal bills moving
     through Congress, how each one lines up with your values, and exactly who represents you — with their
     phone numbers, how they voted, and who funds them.</p>
+
+  <div class="finder" role="search">
+    <label for="find">Looking for a specific bill?</label>
+    <form class="findrow" id="findform"><input id="find" type="search" autocomplete="off"
+      placeholder="Bill number or name, e.g. H.R. 4930 or clean water"><button class="go" type="submit">Search</button></form>
+    <div id="found" aria-live="polite"></div>
+  </div>
 
   <form id="form" autocomplete="off">
     <label class="zip" for="zip">Your ZIP code</label>
@@ -320,11 +345,26 @@ async function submit(){
   else if(!$("statePick").hidden){ state=$("state").value; }
   else{ $("statePick").hidden=false; err.textContent="Pick your state, then press the button again.";err.hidden=false;return; }
   if(!BILLS.length){ [BILLS,MEMBERS]=await Promise.all([getJSON("data/bills.json"),getJSON("data/members.json")]); }
+  const want=new URLSearchParams(location.hash.slice(1)).get("bill");
   history.replaceState(null,"",`#zip=${zip}&v=${[...SEL].join(",")}`);
   showReps(zip,state,dists);
   $("results").hidden=false; renderStats(); renderBills();
   if(META.subscribe_url){ $("signup").hidden=false; $("su-zip").textContent=zip; $("su-msg").textContent=""; }
+  if(want&&jumpToBill(want)) return;
   $("results").scrollIntoView({behavior:"smooth"});
+}
+// From an email's "View on the site" link: show that bill in the person's own list and point to it
+function jumpToBill(key){
+  const b=BILLS.find(x=>x.key===key);
+  if(!b){ $("find").value=key.replace(/^us-\d+-/,""); runFind().then(()=>$("found").scrollIntoView({block:"start"})); return true; }
+  const f=flagOf(b);
+  if(FLAG&&FLAG!==f.flag){ FLAG=f.flag; $("f-flag").value=FLAG; renderStats(); renderBills(); }
+  ["f-phase","f-text"].forEach(id=>{ if($(id).value){ $(id).value=""; renderBills(); } });
+  const el=document.getElementById("bill-"+key); if(!el) return false;
+  const go=()=>el.scrollIntoView({block:"start"});
+  setTimeout(()=>{ go(); el.classList.add("pinged"); setTimeout(go,700);   // again after fonts settle
+    setTimeout(()=>el.classList.remove("pinged"),2600); },150);
+  return true;
 }
 
 function showReps(zip,state,dists){
@@ -407,10 +447,83 @@ function renderBills(){
   $("f-phase").classList.toggle("on",!!ph);
   const order={URGENT:0,NEUTRAL:1,SAFE:2};
   const rows=BILLS.map(b=>({b,f:flagOf(b)}))
-    .filter(({b,f})=>(!FLAG||f.flag===FLAG)&&(!ph||(b.stage||{}).phase===ph)&&(!q||[b.label,b.title,b.short_title,(b.tags||[]).join(" ")].join(" ").toLowerCase().includes(q)))
+    .filter(({b,f})=>(!FLAG||f.flag===FLAG)&&(!ph||(b.stage||{}).phase===ph)&&(!q||numKey(b.label)===numKey(q)||(()=>{const w=words(q).filter(x=>!STOP.has(x));return !w.length||wordScore(w,[b.label,b.title,b.short_title,(b.tags||[]).join(" ")].join(" "))===w.length;})()))
     .sort((x,y)=>order[x.f.flag]-order[y.f.flag]||x.f.net-y.f.net||((y.b.stage||{}).progress||0)-((x.b.stage||{}).progress||0));
-  $("bills").innerHTML=rows.length?rows.map(({b,f})=>`
-    <article class="card ${f.flag}">
+  $("bills").innerHTML=rows.length?rows.map(({b,f})=>cardHTML(b,f)).join(""):'<div class="empty">'+(FLAG==="URGENT"?'No bills go against your chosen values right now. Pick “Every flag” above to see all bills.':'No bills match these filters.')+'</div>';
+}
+
+// ---- Find a bill: by number (any common spelling) or by words in its name ----
+let LOOKUP=null;
+const STOP=new Set("the of a an and act to for in on or by with from bill bills h r s".split(" "));
+const ALIAS=[[/^(housebill|hb|hbill)/,"hr"],[/^(senatebill|sb|sbill)/,"s"],[/^houseresolution/,"hres"],[/^senateresolution/,"sres"],
+  [/^housejointresolution/,"hjres"],[/^senatejointresolution/,"sjres"],[/^houseconcurrentresolution/,"hconres"],[/^senateconcurrentresolution/,"sconres"]];
+const numKey=s=>{let k=String(s||"").toLowerCase().replace(/[^a-z0-9]/g,""); for(const [re,to] of ALIAS) k=k.replace(re,to); return k;};
+const words=s=>String(s||"").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g," ").trim().split(" ").filter(Boolean);
+function near(a,b){ // true if the words differ by at most one typo (for words of 5+ letters)
+  if(a===b) return true; if(Math.min(a.length,b.length)<5||Math.abs(a.length-b.length)>1) return false;
+  let i=0,j=0,d=0; while(i<a.length&&j<b.length){ if(a[i]===b[j]){i++;j++;continue;} if(++d>1) return false;
+    if(a.length>b.length) i++; else if(b.length>a.length) j++; else {i++;j++;} }
+  return d+(a.length-i)+(b.length-j)<=1;
+}
+function wordScore(q,title){
+  const tw=words(title); let hit=0;
+  for(const w of q) if(tw.some(t=>t.startsWith(w)||near(w,t))) hit++;
+  return hit;
+}
+function findBills(query){
+  const k=numKey(query), isNum=/^[a-z]*\d+$/.test(k)&&/\d/.test(k);
+  const all=[...BILLS.map(b=>({open:true,b})),...(LOOKUP||[]).map(b=>({open:false,b}))];
+  if(isNum){
+    const exact=all.filter(x=>numKey(x.b.label||x.b.l)===k);
+    if(exact.length||/^[a-z]/.test(k)) return {exact:true,hits:exact};
+    return {exact:true,hits:all.filter(x=>numKey(x.b.label||x.b.l).replace(/^[a-z]+/,"")===k)};  // number only: every bill with that number
+  }
+  const q=words(query).filter(w=>!STOP.has(w)); if(!q.length) return {hits:[]};
+  const scored=all.map(x=>{const b=x.b; const t=[b.short_title||b.s,b.title||b.t,b.label||b.l,(b.tags||[]).join(" ")].join(" ");
+    return {...x,score:wordScore(q,t)};}).filter(x=>x.score>0);
+  let hits=scored.filter(x=>x.score===q.length), close=false;
+  if(!hits.length){ hits=scored.filter(x=>x.score>=Math.ceil(q.length/2)); close=true; }
+  hits.sort((a,b)=>b.score-a.score||(b.open-a.open));
+  return {hits:hits.slice(0,25),close};
+}
+function goneHTML(b){
+  const when=b.d?new Date(b.d+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}):"";
+  const name=esc(b.s||b.t||"");
+  const link=`<p class="small" style="margin:8px 0 0"><a href="${safeUrl(b.u)}" target="_blank" rel="noopener">Read it on Congress.gov ↗</a></p>`;
+  if(b.st==="law") return `<div class="gone law"><p class="big">The bill you are searching for is <b>LAW</b>.</p>
+    <p class="small"><b>${esc(b.l)}</b> · ${name}</p><p class="small muted">Signed into law${when?" on "+when:""}.</p>${link}</div>`;
+  if(b.st==="dead") return `<div class="gone dead"><p class="big">The bill you are searching for is now <b>DEAD</b>.</p>
+    <p class="small"><b>${esc(b.l)}</b> · ${name}</p><p class="small muted">${esc(b.w||"It can no longer move forward.")}${when&&!/Congress$/.test(b.w||"")?" ("+when+")":""}</p>${link}</div>`;
+  if(b.st==="passed") return `<div class="gone law"><p class="big">The resolution you are searching for has <b>PASSED</b>.</p>
+    <p class="small"><b>${esc(b.l)}</b> · ${name}</p><p class="small muted">Adopted${when?" on "+when:""}. Resolutions like this don't need the President's signature.</p>${link}</div>`;
+  const why=b.st==="ceremonial"?"This is a ceremonial bill (like naming a post office), so Bill Watch doesn't review it."
+    :"Bill Watch hasn't reviewed this bill yet. Bills are reviewed as they move through Congress, starting with the ones closest to becoming law.";
+  return `<div class="gone"><p class="small"><b>${esc(b.l)}</b> · ${name}</p><p class="small muted">${why}</p>${link}</div>`;
+}
+async function runFind(e){
+  if(e) e.preventDefault();
+  const query=$("find").value.trim(), out=$("found");
+  if(!query){ out.innerHTML=""; return; }
+  out.innerHTML='<p class="small muted">Searching…</p>';
+  try{
+    if(!BILLS.length){ [BILLS,MEMBERS]=await Promise.all([getJSON("data/bills.json"),getJSON("data/members.json")]); }
+    if(!LOOKUP){ LOOKUP=await getJSON("data/lookup.json").catch(()=>[]); }
+  }catch(err){ out.innerHTML='<p class="small">Search isn\'t available right now. Please try again in a minute.</p>'; return; }
+  const {hits,close}=findBills(query);
+  const opens=hits.filter(x=>x.open), shut=hits.filter(x=>!x.open);
+  const head=`<div class="fhead"><span>${hits.length?`${close?"Close matches":hits.length===1?"1 bill matches":hits.length+" bills match"} “${esc(query)}”`:`No bills match “${esc(query)}”`}</span><button type="button" onclick="clearFind()">✕ Clear search</button></div>`;
+  out.innerHTML=head+(hits.length
+    ? opens.map(({b})=>cardHTML(b,flagOf(b))).join("")
+      +(shut.length&&opens.length?'<p class="closedhd">Other bills that match</p>':"")+shut.map(({b})=>goneHTML(b)).join("")
+    : `<p class="small">Try fewer words, check the bill number, or <a href="https://www.congress.gov/search?q=${encodeURIComponent(JSON.stringify({congress:"all",source:"legislation",search:query}))}" target="_blank" rel="noopener">search Congress.gov ↗</a>.</p>`);
+  history.replaceState(null,"",location.pathname+location.search.replace(/([?&])bill=[^&]*&?/,"$1").replace(/[?&]$/,"")+(location.search&&!/^\?bill=/.test(location.search)?"&":"?")+"bill="+encodeURIComponent(query)+location.hash);
+}
+function clearFind(){ $("find").value=""; $("found").innerHTML=""; history.replaceState(null,"",location.pathname+location.hash); }
+$("findform").addEventListener("submit",runFind);
+{ const pre=new URLSearchParams(location.search).get("bill"); if(pre){ $("find").value=pre; setTimeout(()=>runFind().then(()=>$("found").scrollIntoView({block:"start"})),300); } }
+
+function cardHTML(b,f){
+  return `    <article class="card ${f.flag}" id="bill-${esc(b.key)}">
       <div class="top"><span class="chip ${f.flag}">${f.flag}</span><span class="label">${esc(b.label)}</span><span class="chip lvl">Federal</span></div>
       <div class="title">${esc(b.short_title||b.title)}</div>
       ${b.short_title&&b.short_title!==b.title?`<div class="small muted">${esc(b.title)}</div>`:""}
@@ -424,7 +537,7 @@ function renderBills(){
       <details class="dd" ontoggle="fillDD(this,'${esc(b.key)}','action')"><summary><span class="ddt">Take action</span><span class="ddh">Contact your representatives · Start a petition · Get involved</span></summary><div class="ddb"></div></details>
       <details class="dd" ontoggle="fillDD(this,'${esc(b.key)}','news')"><summary><span class="ddt">Related news &amp; context</span><span class="ddh">${newsHint(b.news)}</span></summary><div class="ddb"></div></details>
       ${META.report_url?`<a class="rp" href="${reportUrl(b.label+" – "+(b.short_title||b.title||""))}" target="_blank" rel="noopener">⚑ Report a problem with this bill</a>`:""}
-    </article>`).join(""):'<div class="empty">'+(FLAG==="URGENT"?'No bills go against your chosen values right now. Pick “Every flag” above to see all bills.':'No bills match these filters.')+'</div>';
+    </article>`;
 }
 function reportUrl(what){
   const u=String(META.report_url||""); if(!/^https:\/\/docs\.google\.com\/forms\//.test(u)) return "#";
@@ -462,6 +575,7 @@ function fillDD(el,key,kind){
       <p class="small"><a href="${safeUrl(b.url)}" target="_blank" rel="noopener">Official bill page on Congress.gov ↗</a></p>`;
   } else if(kind==="action"){
     body.innerHTML=`<details class="act" open><summary>📞 Contact your representatives</summary><div class="actb">
+        ${ME.reps.length?"":'<p class="small">Enter your ZIP code in the form on this page to see who represents you and how to reach them.</p>'}
         <div class="g3">${ME.reps.map(m=>`<div class="box"><h4>${esc(m.title)} ${esc(m.name)}</h4>
           ${m.phone?`📞 <a href="tel:${esc(m.phone)}">${esc(m.phone)}</a><br>`:""}${m.contact_form?`✉️ <a href="${safeUrl(m.contact_form)}" target="_blank" rel="noopener">Contact form</a>`:""}</div>`).join("")}</div>
         ${talkingPoints(b,f.flag)}</div></details>
