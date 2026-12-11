@@ -171,6 +171,11 @@
   .ddb{padding:2px 0 8px}
   .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
   .g3 .box ul,.g4 .box ul{margin:0;padding-left:18px}.g3 .box li,.g4 .box li{margin:3px 0;font-size:14px}
+  .shortline{margin:12px 0 4px;padding:9px 12px;background:#f1efea;border-left:3px solid #8a857c;border-radius:3px;font-size:14px}
+  .shortline .muted{font-size:12px}
+  .csub{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#5f5b55;margin:10px 0 2px}
+  .box h4+.csub{margin-top:4px}
+  .cnote{font-size:12px;color:var(--muted);margin:0 0 2px}
   .box.tax{background:#f7efe9;border-color:#e2c9bd}.box.tax h4{color:var(--urgent)}
   h4.sub{font-family:var(--serif);font-style:italic;font-size:17px;margin:16px 0 8px}
   details.crs{margin-top:12px}
@@ -523,6 +528,12 @@ $("findform").addEventListener("submit",runFind);
 if(matchMedia("(max-width:600px)").matches) $("find").placeholder="Bill number or name";
 { const pre=new URLSearchParams(location.search).get("bill"); if(pre){ $("find").value=pre; setTimeout(()=>runFind().then(()=>$("found").scrollIntoView({block:"start"})),300); } }
 
+function concernsHTML(harms,gaps){
+  if(!harms.length&&!gaps.length) return '<p class="muted small">None noted.</p>';
+  if(!gaps.length) return list(harms);
+  return (harms.length?`<p class="csub">Could cause problems</p>${list(harms)}`:"")
+    +`<p class="csub">Where it falls short</p><p class="cnote">Measured against the bill's own stated goal.</p>${list(gaps)}`;
+}
 function cardHTML(b,f){
   return `    <article class="card ${f.flag}" id="bill-${esc(b.key)}">
       <div class="top"><span class="chip ${f.flag}">${f.flag}</span><span class="label">${esc(b.label)}</span><span class="chip lvl">Federal</span></div>
@@ -533,6 +544,7 @@ function cardHTML(b,f){
       ${plainEnglish(b)}
       ${f.why.length?`<h4 class="sub" style="margin-top:14px">How it lines up with your values</h4><ul class="why">${f.why.map(w=>`<li class="${w.score<0?"neg":"pos"}"><span class="mk">${w.score<0?"▼":"▲"}</span><span><b>${esc(w.label)}:</b> ${esc(w.reason)}</span></li>`).join("")}</ul>`
         :'<p class="small muted" style="margin-top:10px">This bill doesn\'t clearly advance or work against the values you kept.</p>'}
+      ${b.short_line?`<p class="shortline"><b>Where it falls short:</b> ${esc(b.short_line)} <span class="muted">More in Additional details.</span></p>`:""}
       ${myVotes(b)}
       <details class="dd" ontoggle="fillDD(this,'${esc(b.key)}','details')"><summary><span class="ddt">Additional details</span><span class="ddh">What it does · Who's affected · Why it was introduced · Implications</span></summary><div class="ddb"></div></details>
       <details class="dd" ontoggle="fillDD(this,'${esc(b.key)}','action')"><summary><span class="ddt">Take action</span><span class="ddh">Contact your representatives · Start a petition · Get involved</span></summary><div class="ddb"></div></details>
@@ -569,7 +581,7 @@ function fillDD(el,key,kind){
       <h4 class="sub">Potential implications</h4>
       <div class="${b.cost_flag?"g4":"g3"}">
         <div class="box"><h4>Possible benefits</h4>${(i.benefits||[]).length?list(i.benefits):'<p class="muted small">None noted.</p>'}</div>
-        <div class="box"><h4>Possible concerns</h4>${(i.concerns||[]).length?list(i.concerns):'<p class="muted small">None noted.</p>'}</div>
+        <div class="box"><h4>Possible concerns</h4>${concernsHTML(i.concerns||[],b.falls_short||[])}</div>
         <div class="box"><h4>Unknowns</h4>${(i.unknowns||[]).length?list(i.unknowns):'<p class="muted small">None noted.</p>'}</div>
         ${b.cost_flag?`<div class="box tax"><h4>Taxpayer burden</h4><p class="small">${esc(b.cost_flag)}</p></div>`:""}</div>
       ${b.crs?`<details class="crs"><summary>Congressional Research Service summary</summary><p class="small">${esc(b.crs)}</p></details>`:""}
