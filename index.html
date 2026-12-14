@@ -199,6 +199,17 @@
   @media (max-width:600px){.topbar>span:first-child{font-size:23px}}
   .topbar .brand{display:flex;align-items:center;gap:10px}
   .topbar .brand img{display:block;flex:0 0 36px}
+  .topbar .wi{position:relative;display:block;flex:0 0 36px;cursor:default;outline:none}
+  .topbar .wi .tip{position:absolute;left:0;top:calc(100% + 10px);z-index:60;white-space:nowrap;background:var(--ink);color:#fff;
+    font:600 13px/1.2 "Public Sans",system-ui,sans-serif;letter-spacing:0;padding:8px 12px;border-radius:5px;
+    box-shadow:0 4px 14px rgba(0,0,0,.18);opacity:0;transform:translateY(-4px);pointer-events:none;transition:opacity .15s,transform .15s}
+  .topbar .wi .tip::before{content:"";position:absolute;left:12px;top:-6px;border:6px solid transparent;border-top:0;border-bottom-color:var(--ink)}
+  .topbar .wi:hover .tip,.topbar .wi:focus .tip,.topbar .wi.show .tip{opacity:1;transform:none}
+  .topbar .bname{display:flex;flex-direction:column;line-height:1.05}
+  .topbar .slogan{font:400 13px/1.3 "Public Sans",system-ui,sans-serif;color:var(--muted);letter-spacing:0;margin-top:3px}
+  .topbar .slogan-m{display:none}
+  @media (max-width:600px){.topbar{flex-wrap:wrap}.topbar .bname .slogan{display:none}
+    .topbar .slogan-m{display:block;flex:0 0 100%;font-size:12.5px;letter-spacing:-.01em;margin:8px 0 0}}
   @media (max-width:600px){#donbtn .heart{font-size:1.3em;line-height:0;vertical-align:-.08em}}
   .rp{display:inline-block;margin-top:14px;font-size:13px;color:var(--muted);text-decoration:underline}
   .rp:hover{color:var(--urgent)}
@@ -206,11 +217,12 @@
 </head>
 <body>
 <div class="wrap">
-  <div class="topbar"><span class="brand"><img src="img/logo-96.png" width="36" height="36" alt="">Stay Curious</span>
+  <div class="topbar"><span class="brand"><span class="wi" tabindex="0" role="img" aria-label="Made in Wisconsin, for all Americans"><img src="img/logo-96.png" width="36" height="36" alt=""><span class="tip" aria-hidden="true">Made in Wisconsin, for all Americans</span></span><span class="bname">Stay Curious<span class="slogan">See what Congress is doing, and do something about it.</span></span></span>
     <span class="donwrap" id="donwrap" hidden><button type="button" class="pill" id="donbtn" aria-expanded="false"><span class="heart" aria-hidden="true">♥</span> Keep it free</button>
       <div class="donpop" id="donpop" hidden>Bill Watch is free, ad-free and volunteer run. A few dollars covers the cost of the API
         connections and AI reading of every bill. Donations <b>never</b> affect how bills are rated.
-        <a class="dbtn" id="donlink" target="_blank" rel="noopener">Chip in</a></div></span></div>
+        <a class="dbtn" id="donlink" target="_blank" rel="noopener">Chip in</a></div></span>
+    <span class="slogan slogan-m">See what Congress is doing, and do something about it.</span></div>
   <h1>Federal Bill Watch</h1>
   <p class="lede">Enter your ZIP code and choose what matters to you. You'll see the federal bills moving
     through Congress, how each one lines up with your values, and exactly who represents you — with their
@@ -525,6 +537,7 @@ async function runFind(e){
 }
 function clearFind(){ $("find").value=""; $("found").innerHTML=""; history.replaceState(null,"",location.pathname+location.hash); }
 $("findform").addEventListener("submit",runFind);
+document.querySelectorAll(".topbar .wi").forEach(w=>w.addEventListener("click",()=>{w.classList.add("show");clearTimeout(w._t);w._t=setTimeout(()=>w.classList.remove("show"),2500);}));
 if(matchMedia("(max-width:600px)").matches) $("find").placeholder="Bill number or name";
 { const pre=new URLSearchParams(location.search).get("bill"); if(pre){ $("find").value=pre; setTimeout(()=>runFind().then(()=>$("found").scrollIntoView({block:"start"})),300); } }
 
