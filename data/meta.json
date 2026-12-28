@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-25T20:30:08Z",
+ "generated_at": "2026-12-28T23:49:56Z",
  "values": [
   {
    "id": "environment",
@@ -56,6 +56,12 @@
   }
  ],
  "bill_count": 651,
+ "wi": {
+  "zip_count": 782,
+  "bill_count": 0,
+  "session_year": 2027,
+  "session_note": "The 2027–28 session starts in January 2027."
+ },
  "news_outlets_verified": true,
  "news_source": "rss",
  "subscribe_url": "https://script.google.com/macros/s/AKfycbxa-NHHEwD5M93w8FyvReG3dCMueHUNLHD9pJtduVpa8tX-QP0FQoMR_kLokBdvsNju/exec",

@@ -94,6 +94,19 @@
   .card.pinged{animation:ping 2.6s ease-out}
   @keyframes ping{0%,35%{box-shadow:0 0 0 4px rgba(46,46,46,.35)}100%{box-shadow:0 0 0 0 rgba(46,46,46,0)}}
   .card{scroll-margin-top:16px}
+  .tabs{display:flex;gap:0;margin:6px 0 4px;border-bottom:1.5px solid var(--rule)}
+  .tabs button{background:none;border:0;border-bottom:4px solid transparent;margin-bottom:-1.5px;padding:10px 22px 9px;
+    font:700 16px/1 "Public Sans",system-ui,sans-serif;color:var(--muted);cursor:pointer}
+  .tabs button.on{color:var(--ink);border-bottom-color:var(--ink)}
+  .tabs button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  form.addrrow{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:16px 18px;margin:12px 0 0;max-width:760px}
+  form.addrrow.hot{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+  form.addrrow label{display:block;font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px}
+  .findrow2{display:flex;gap:8px}.findrow2 input{flex:1;min-width:0;font-size:16px;padding:10px 12px}.findrow2 .go{margin:0;padding:10px 18px}
+  .rep .maybe{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#5f5b55;background:#ecebe7;border-radius:3px;padding:2px 7px;margin-left:6px}
+  .wiempty{background:var(--card);border:1px solid var(--line);border-left:6px solid #cfcbc4;border-radius:4px;padding:18px 20px;max-width:760px}
+  .wiempty b{font-family:"Tinos","Times New Roman",serif;font-size:21px;display:block;margin-bottom:4px}
+  @media (max-width:600px){.findrow2{flex-direction:column}.findrow2 .go{width:100%}.tabs button{flex:1;padding:10px 6px 9px}}
   .finder{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:26px 28px;margin:0 0 26px;max-width:760px}
   .finder label{display:block;font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px}
   form.findrow{display:flex;gap:8px;background:none;border:0;padding:0;max-width:none;border-radius:0}
@@ -254,6 +267,11 @@
   </form>
 
   <section id="results" hidden>
+    <div class="tabs" id="tabs" role="tablist" hidden>
+      <button type="button" role="tab" data-t="us" class="on" aria-selected="true">Federal</button>
+      <button type="button" role="tab" data-t="wi" aria-selected="false">Wisconsin</button>
+    </div>
+    <div id="pane-us">
     <h2>Your members of Congress</h2>
     <div class="where" id="where"></div>
     <div id="zipnote"></div>
@@ -273,6 +291,24 @@
       <input id="f-text" placeholder="Filter this list…" aria-label="Filter this list by words or bill number">
     </div>
     <div class="bills" id="bills"></div>
+    </div>
+
+    <div id="pane-wi" hidden>
+      <h2>Your Wisconsin legislators</h2>
+      <div class="where" id="wi-where"></div>
+      <div id="wi-note"></div>
+      <form class="addrrow" id="wi-addr" autocomplete="on">
+        <label for="wi-street">Find your exact legislators</label>
+        <div class="findrow2"><input id="wi-street" autocomplete="street-address" placeholder="Street address, e.g. 2 E Main St">
+          <button class="go" type="submit">Look up</button></div>
+        <p class="small muted" style="margin:6px 0 0">Your address is sent only to the U.S. Census Bureau's address lookup, never to us.</p>
+        <div class="small" id="wi-addrmsg" aria-live="polite"></div>
+      </form>
+      <div class="reps" id="wi-reps" style="margin-top:14px"></div>
+      <h2>Wisconsin bills, flagged by your values</h2>
+      <div class="stats" id="wi-stats"></div>
+      <div class="bills" id="wi-bills"></div>
+    </div>
 
     <div class="signup" id="signup" hidden>
       <h2 style="margin-top:10px;font-family:'Tinos','Times New Roman',serif;font-style:normal;font-weight:700">Hold your government accountable. Get an email when it matters.</h2>
@@ -366,6 +402,7 @@ async function submit(){
   history.replaceState(null,"",`#zip=${zip}&v=${[...SEL].join(",")}`);
   showReps(zip,state,dists);
   $("results").hidden=false; renderStats(); renderBills();
+  showWisconsin(zip,state);
   if(META.subscribe_url){ $("signup").hidden=false; $("su-zip").textContent=zip; $("su-msg").textContent=""; }
   if(want&&jumpToBill(want)) return;
   $("results").scrollIntoView({behavior:"smooth"});
@@ -394,6 +431,89 @@ function showReps(zip,state,dists){
   $("zipnote").innerHTML=(dists&&dists.length>1)?`<div class="note">Your ZIP code crosses more than one congressional district, so every possible representative is shown. <a href="https://www.house.gov/representatives/find-your-representative" target="_blank" rel="noopener">Confirm yours with your full address ↗</a></div>`
     :(!dists?`<div class="note">Showing your senators. <a href="https://www.house.gov/representatives/find-your-representative" target="_blank" rel="noopener">Find your representative with your full address ↗</a></div>`:"");
   $("reps").innerHTML=ME.reps.map(repCard).join("")||'<p class="muted">No members found.</p>';
+}
+
+// ---- Wisconsin tab: state legislators by ZIP (or exact address) and Wisconsin bills ----
+let WI={zips:null,members:null,bills:[],reps:[],exact:false,flag:"URGENT"};
+const isWI=m=>String(m.bioguide||"").startsWith("wi-");
+const repsFor=b=>String(b.key||"").startsWith("wi-")?WI.reps:ME.reps;
+const findBill=key=>BILLS.find(x=>x.key===key)||WI.bills.find(x=>x.key===key);
+const partyAbbr=p=>/^dem/i.test(p||"")?"D":/^rep/i.test(p||"")?"R":/^ind/i.test(p||"")?"I":(p||"");
+function setTab(t){
+  document.querySelectorAll("#tabs button").forEach(b=>{const on=b.dataset.t===t;b.classList.toggle("on",on);b.setAttribute("aria-selected",String(on));});
+  $("pane-us").hidden=t!=="us"; $("pane-wi").hidden=t!=="wi";
+}
+document.querySelectorAll("#tabs button").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.t)));
+async function showWisconsin(zip,state){
+  $("tabs").hidden=true; setTab("us");
+  if(state!=="WI") return;
+  try{
+    if(!WI.zips){ [WI.zips,WI.members,WI.bills]=await Promise.all([getJSON("data/wi_zips.json"),getJSON("data/wi_members.json"),getJSON("data/wi_bills.json").catch(()=>[])]); }
+  }catch(e){ return; }
+  const d=WI.zips[zip]; if(!d) return;          // not covered (e.g. a ZIP that crosses into another state)
+  $("tabs").hidden=false; WI.exact=false; $("wi-addrmsg").textContent="";
+  showWiReps(zip,d.sen||[],d.asm||[]);
+  renderWiStats(); renderWiBills();
+}
+function showWiReps(zip,sen,asm,exact){
+  const pick=(ch,ns)=>ns.map(n=>(WI.members[ch]||{})[n]||{bioguide:`wi-${ch}-${n}`,name:"Seat to be filled",party:"",district:n,
+    title:ch==="sen"?"State Senator":"State Representative",state:"WI"});
+  const S=pick("sen",sen), A=pick("asm",asm); WI.reps=[...S,...A];
+  const split=sen.length>1||asm.length>1;
+  const dt=(lab,ns)=>ns.length?`${ns.map(n=>ordinal(+n)).join(" or ")} ${lab}`:"";
+  $("wi-where").innerHTML=`<b>${exact?"Your address":`ZIP ${esc(zip)}`}</b><span>${esc([dt("Senate District",sen),dt("Assembly District",asm)].filter(Boolean).join(" · "))}</span>`;
+  $("wi-note").innerHTML=split&&!exact?`<div class="note">Your ZIP code crosses more than one state legislative district, so every possible legislator is shown. Enter your street address below to see exactly who represents you.</div>`:"";
+  $("wi-addr").classList.toggle("hot",split&&!exact);
+  $("wi-reps").innerHTML=WI.reps.map(m=>wiRepCard(m,split&&!exact&&((m.title==="State Senator"&&sen.length>1)||(m.title!=="State Senator"&&asm.length>1)))).join("");
+}
+function wiRepCard(m,maybe){
+  return `<div class="rep"><div class="role">${esc(m.title)} · District ${+m.district}${maybe?'<span class="maybe">Possible</span>':""}</div>
+    <div class="who">${esc(m.name)}${m.party?` <span class="muted" style="font-family:var(--sans);font-size:14px">(${esc(partyAbbr(m.party))}-WI)</span>`:""}</div>
+    ${m.phone?`<div class="line">📞 <a href="tel:${esc(m.phone)}">${esc(m.phone)}</a></div>`:""}
+    ${m.email?`<div class="line">📧 <a href="mailto:${esc(m.email)}">${esc(m.email)}</a></div>`:""}
+    ${m.contact_form?`<div class="line">🏛️ <a href="${safeUrl(m.contact_form)}" target="_blank" rel="noopener">Office page</a></div>`:""}
+    ${!m.phone&&!m.email&&!m.contact_form?'<p class="small muted">Contact details will appear once the Legislature posts them.</p>':""}</div>`;
+}
+// Census Bureau address lookup (no CORS, so it answers as JSONP)
+function jsonp(url){
+  return new Promise((ok,bad)=>{const cb="wicb"+Date.now()+Math.floor(Math.random()*1e4), sc=document.createElement("script");
+    const done=()=>{delete window[cb];sc.remove();clearTimeout(t);};
+    const t=setTimeout(()=>{done();bad(new Error("timeout"));},15000);
+    window[cb]=d=>{done();ok(d);}; sc.onerror=()=>{done();bad(new Error("network"));};
+    sc.src=url+(url.includes("?")?"&":"?")+"format=jsonp&callback="+cb; document.head.appendChild(sc);});
+}
+$("wi-addr").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const street=$("wi-street").value.trim(), zip=$("zip").value.trim(), msg=$("wi-addrmsg");
+  if(!street){ msg.textContent="Enter your street address."; return; }
+  msg.textContent="Looking up your address…";
+  try{
+    const r=await jsonp("https://geocoding.geo.census.gov/geocoder/geographies/onelineaddress?benchmark=Public_AR_Current&vintage=Current_Current&layers=all&address="+encodeURIComponent(street+", WI "+zip));
+    const m=((r.result||{}).addressMatches||[])[0];
+    if(!m){ msg.innerHTML='We couldn\'t find that address. Check the spelling, or look it up on the <a href="https://legis.wisconsin.gov/" target="_blank" rel="noopener">Wisconsin Legislature\'s site ↗</a>.'; return; }
+    const g=m.geographies||{}, get=re=>{const k=Object.keys(g).filter(k=>re.test(k)).sort().pop();const x=k&&g[k][0];return x?String(+(x.BASENAME||x.SLDU||x.SLDL||"").replace(/\D/g,"")||""):"";};
+    const sen=get(/Legislative Districts? - Upper/i), asm=get(/Legislative Districts? - Lower/i);
+    if(!sen&&!asm){ msg.textContent="That address matched, but its districts weren't returned. Please try again in a minute."; return; }
+    WI.exact=true; msg.textContent=`Matched: ${m.matchedAddress}`;
+    showWiReps(zip,sen?[sen]:[],asm?[asm]:[],true); renderWiBills();
+  }catch(err){ msg.textContent="The address lookup isn't responding right now. Please try again in a minute."; }
+});
+function renderWiStats(){
+  const c={URGENT:0,SAFE:0,NEUTRAL:0}; WI.bills.forEach(b=>c[flagOf(b).flag]++);
+  const BLURB={URGENT:"Misaligned with your values",SAFE:"Aligned with your values"};
+  $("wi-stats").innerHTML=WI.bills.length?Object.keys(c).map(k=>`<button class="stat ${k} ${WI.flag===k?"on":""}" onclick="pickWiFlag('${k}')"><b>${c[k]}</b><span>${k}</span>${BLURB[k]?`<small>${BLURB[k]}</small>`:""}</button>`).join(""):"";
+}
+function pickWiFlag(k){WI.flag=WI.flag===k?"":k;renderWiStats();renderWiBills();}
+function renderWiBills(){
+  if(!WI.bills.length){
+    const note=(META.wi||{}).session_note||"The next session starts in January.";
+    $("wi-bills").innerHTML=`<div class="wiempty"><b>${esc(note)}</b><p class="small" style="margin:0">Wisconsin bills will show up here once a committee holds a hearing or vote on them. That's when Bill Watch reviews state bills, using the same values, fairness rules and citations as federal bills.</p></div>`;
+    return;
+  }
+  const order={URGENT:0,NEUTRAL:1,SAFE:2};
+  const rows=WI.bills.map(b=>({b,f:flagOf(b)})).filter(({f})=>!WI.flag||f.flag===WI.flag)
+    .sort((x,y)=>order[x.f.flag]-order[y.f.flag]||x.f.net-y.f.net||((y.b.stage||{}).progress||0)-((x.b.stage||{}).progress||0));
+  $("wi-bills").innerHTML=rows.length?rows.map(({b,f})=>cardHTML(b,f)).join(""):'<div class="empty">No Wisconsin bills match this flag right now.</div>';
 }
 const ordinal=n=>n+((n%100>=11&&n%100<=13)?"th":({1:"st",2:"nd",3:"rd"}[n%10]||"th"));
 
@@ -456,7 +576,7 @@ function track(st){
 }
 function myVotes(b){
   const out=[];
-  for(const v of b.votes||[]) for(const m of ME.reps){ const vote=(v.by||{})[m.bioguide]; if(vote) out.push(`${esc(m.name)}: <b>${esc(vote)}</b> <span class="muted">(${esc(v.chamber)}, ${esc(v.question||"")})</span>`); }
+  for(const v of b.votes||[]) for(const m of repsFor(b)){ const vote=(v.by||{})[m.bioguide]; if(vote) out.push(`${esc(m.name)}: <b>${esc(vote)}</b> <span class="muted">(${esc(v.chamber)}, ${esc(v.question||"")})</span>`); }
   return out.length?`<div class="votes"><b>How your members voted</b><br>${out.join("<br>")}</div>`:"";
 }
 function renderBills(){
@@ -582,7 +702,7 @@ function newsHint(n){
 }
 function fillDD(el,key,kind){
   if(!el.open) return; const body=el.querySelector(".ddb"); if(body.dataset.done) return; body.dataset.done=1;
-  const b=BILLS.find(x=>x.key===key), i=b.imp||{}, f=flagOf(b);
+  const b=findBill(key), i=b.imp||{}, f=flagOf(b);
   if(kind==="details"){
     const sponsors=(b.sponsors||[]).map(x=>esc(x.name)).join(", ");
     body.innerHTML=`<div class="g3">
@@ -601,9 +721,9 @@ function fillDD(el,key,kind){
       <p class="small"><a href="${safeUrl(b.url)}" target="_blank" rel="noopener">Official bill page on Congress.gov ↗</a></p>`;
   } else if(kind==="action"){
     body.innerHTML=`<details class="act" open><summary>📞 Contact your representatives</summary><div class="actb">
-        ${ME.reps.length?"":'<p class="small">Enter your ZIP code in the form on this page to see who represents you and how to reach them.</p>'}
-        <div class="g3">${ME.reps.map(m=>`<div class="box"><h4>${esc(m.title)} ${esc(m.name)}</h4>
-          ${m.phone?`📞 <a href="tel:${esc(m.phone)}">${esc(m.phone)}</a><br>`:""}${m.contact_form?`✉️ <a href="${safeUrl(m.contact_form)}" target="_blank" rel="noopener">Contact form</a>`:""}</div>`).join("")}</div>
+        ${repsFor(b).length?"":'<p class="small">Enter your ZIP code in the form on this page to see who represents you and how to reach them.</p>'}
+        <div class="g3">${repsFor(b).map(m=>`<div class="box"><h4>${esc(m.title)} ${esc(m.name)}</h4>
+          ${m.phone?`📞 <a href="tel:${esc(m.phone)}">${esc(m.phone)}</a><br>`:""}${m.email?`📧 <a href="mailto:${esc(m.email)}">${esc(m.email)}</a><br>`:""}${m.contact_form?`✉️ <a href="${safeUrl(m.contact_form)}" target="_blank" rel="noopener">${isWI(m)?"Office page":"Contact form"}</a>`:""}</div>`).join("")}</div>
         ${talkingPoints(b,f.flag)}</div></details>
       <a class="act" href="https://www.change.org/search?q=${encodeURIComponent(b.label+" "+(b.short_title||b.title||"").replace(/\s*\(.*?\)\s*/g," ").trim())}" target="_blank" rel="noopener">🔎 Find existing petitions about ${esc(b.label)} on Change.org <span>↗</span></a>
       <a class="act" href="https://www.change.org/start-a-petition" target="_blank" rel="noopener">✍️ Start a petition about ${esc(b.label)} on Change.org <span>↗</span></a>
