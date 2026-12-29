@@ -117,6 +117,8 @@
   .fhead button{background:none;border:0;color:var(--ink);text-decoration:underline;cursor:pointer;font:inherit;white-space:nowrap}
   .gone{border:1px solid var(--line);border-left:6px solid var(--ink);border-radius:4px;padding:16px 18px;margin-bottom:14px;background:#fff}
   .gone .big{font-family:"Tinos","Times New Roman",serif;font-size:24px;font-weight:700;line-height:1.2;margin:0 0 6px}
+  .gone.wait{border-left-color:#cfcbc4}
+  .gone .tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5f5b55;background:#ecebe7;border-radius:3px;padding:3px 8px;margin:0 0 8px}
   .gone.law{border-left-color:var(--safe)} .gone.dead{border-left-color:var(--urgent)}
   .gone .big b{letter-spacing:.04em}
   .closedhd{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:18px 0 8px}
@@ -283,7 +285,6 @@
 <symbol id="i-pen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
 <symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></symbol>
 <symbol id="i-people" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></symbol>
-<symbol id="i-mega" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></symbol>
 <symbol id="i-care" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.1 3 5.5l7 7Z"/><path d="M12 5 9 8a2.2 2.2 0 0 0 0 3.1c.8.8 2.1.8 3 .1l2.1-1.9a2.8 2.8 0 0 1 3.8 0l3 2.7"/><path d="m18 15-2-2"/><path d="m15 18-2-2"/></symbol>
 <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
 <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
@@ -349,6 +350,11 @@
         <option value="middle">Middle — out of committee / floor</option>
         <option value="late">Late — passed a chamber</option>
         <option value="final">Final — on the President's desk / vetoed</option>
+      </select>
+      <select id="f-sort" aria-label="Sort by">
+        <option value="urgent">Sort: Most urgent</option>
+        <option value="along">Sort: Furthest along</option>
+        <option value="recent">Sort: Latest activity</option>
       </select>
       <input id="f-text" placeholder="Filter this list…" aria-label="Filter this list by words or bill number">
     </div>
@@ -767,7 +773,7 @@ document.addEventListener("click",e=>{
 $("donbtn").addEventListener("click",e=>{const p=$("donpop");p.hidden=!p.hidden;e.currentTarget.setAttribute("aria-expanded",String(!p.hidden));e.stopPropagation();});
 document.addEventListener("click",e=>{if(!e.target.closest("#donwrap"))$("donpop").hidden=true;});
 function pickFlag(k){FLAG=FLAG===k?"":k;$("f-flag").value=FLAG;renderStats();renderBills();}
-["f-flag","f-phase","f-text"].forEach(id=>$(id).addEventListener("input",()=>{FLAG=$("f-flag").value;renderStats();renderBills();}));
+["f-flag","f-phase","f-sort","f-text"].forEach(id=>$(id).addEventListener("input",()=>{FLAG=$("f-flag").value;renderStats();renderBills();}));
 
 function track(st){
   const p=st.progress||0;
@@ -780,13 +786,19 @@ function myVotes(b){
   for(const v of b.votes||[]) for(const m of repsFor(b)){ const vote=(v.by||{})[m.bioguide]; if(vote) out.push(`${esc(m.name)}: <b>${esc(vote)}</b> <span class="muted">(${esc(v.chamber)}, ${esc(v.question||"")})</span>`); }
   return out.length?`<div class="votes"><b>How your members voted</b><br>${out.join("<br>")}</div>`:"";
 }
+const prog=b=>(b.stage||{}).progress||0, upd=b=>String(b.updated||"");
+function sorter(kind,order){
+  if(kind==="along") return (x,y)=>prog(y.b)-prog(x.b)||order[x.f.flag]-order[y.f.flag]||upd(y.b).localeCompare(upd(x.b));
+  if(kind==="recent") return (x,y)=>upd(y.b).localeCompare(upd(x.b))||order[x.f.flag]-order[y.f.flag];
+  return (x,y)=>order[x.f.flag]-order[y.f.flag]||x.f.net-y.f.net||prog(y.b)-prog(x.b);
+}
 function renderBills(){
   const ph=$("f-phase").value, q=$("f-text").value.toLowerCase();
   $("f-phase").classList.toggle("on",!!ph);
   const order={URGENT:0,NEUTRAL:1,SAFE:2};
   const rows=BILLS.map(b=>({b,f:flagOf(b)}))
     .filter(({b,f})=>(!FLAG||f.flag===FLAG)&&(!ph||(b.stage||{}).phase===ph)&&(!q||numKey(b.label)===numKey(q)||(()=>{const w=words(q).filter(x=>!STOP.has(x));return !w.length||wordScore(w,[b.label,b.title,b.short_title,(b.tags||[]).join(" ")].join(" "))===w.length;})()))
-    .sort((x,y)=>order[x.f.flag]-order[y.f.flag]||x.f.net-y.f.net||((y.b.stage||{}).progress||0)-((x.b.stage||{}).progress||0));
+    .sort(sorter($("f-sort").value,order));
   $("bills").innerHTML=rows.length?rows.map(({b,f})=>cardHTML(b,f)).join(""):'<div class="empty">'+(FLAG==="URGENT"?'No bills go against your chosen values right now. Pick “Every flag” above to see all bills.':'No bills match these filters.')+'</div>';
 }
 
@@ -834,9 +846,13 @@ function goneHTML(b){
     <p class="small"><b>${esc(b.l)}</b> · ${name}</p><p class="small muted">${esc(b.w||"It can no longer move forward.")}${when&&!/Congress$/.test(b.w||"")?" ("+when+")":""}</p>${link}</div>`;
   if(b.st==="passed") return `<div class="gone law"><p class="big">The resolution you are searching for has <b>PASSED</b>.</p>
     <p class="small"><b>${esc(b.l)}</b> · ${name}</p><p class="small muted">Adopted${when?" on "+when:""}. Resolutions like this don't need the President's signature.</p>${link}</div>`;
-  const why=b.st==="ceremonial"?"This is a ceremonial bill (like naming a post office), so Bill Watch doesn't review it."
-    :"Bill Watch hasn't reviewed this bill yet. Bills are reviewed as they move through Congress, starting with the ones closest to becoming law.";
-  return `<div class="gone"><p class="small"><b>${esc(b.l)}</b> · ${name}</p><p class="small muted">${why}</p>${link}</div>`;
+  if(b.st==="ceremonial") return `<div class="gone wait"><p class="tag">Ceremonial · Not reviewed</p><p class="small"><b>${esc(b.l)}</b> · ${name}</p>
+    <p class="small muted">This is a ceremonial bill (like naming a post office), so Bill Watch doesn't review it.</p>${link}</div>`;
+  const why=b.g==="introduced"
+    ? "It was introduced and sent to committee, which happens the same day a bill is filed. Most bills never get further. Bill Watch reviews a bill as soon as a committee holds a hearing or vote on it."
+    : `Where it is now: ${esc(b.gl||"past the committee stage")}. Bills this far along are reviewed automatically, usually within an update or two.`;
+  return `<div class="gone wait"><p class="tag">Still in Congress · Not reviewed yet</p><p class="small"><b>${esc(b.l)}</b> · ${name}</p>
+    <p class="small muted">${why}</p>${link}</div>`;
 }
 async function runFind(e){
   if(e) e.preventDefault();
