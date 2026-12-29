@@ -169,6 +169,17 @@
   .donpop{position:absolute;right:0;top:calc(100% + 8px);width:min(320px,86vw);background:#efece4;border:1px solid #d9d4c7;
     border-radius:6px;padding:12px 14px;font-size:14px;line-height:1.45;box-shadow:0 6px 20px rgba(0,0,0,.08);z-index:20;font-weight:400}
   .donpop .dbtn{display:table;margin-top:10px;background:#2e2e2e;color:#fff;border-radius:999px;padding:7px 16px;text-decoration:none;font-weight:600}
+  .goal{margin:12px 0 2px}
+  .goal .gnums{display:flex;justify-content:space-between;gap:10px;font-size:12px;font-weight:600}
+  .goal .gbar{height:8px;background:#dcd7cb;border-radius:99px;overflow:hidden;margin:5px 0 4px}
+  .goal .gbar i{display:block;height:100%;background:var(--safe);border-radius:99px}
+  .goal .gsub{font-size:11px;color:var(--muted)}
+  .thanks{position:fixed;right:18px;bottom:18px;width:min(360px,calc(100vw - 36px));background:#fff;border:1px solid var(--line);border-left:4px solid var(--safe);
+    border-radius:6px;padding:12px 34px 12px 14px;font-size:14px;line-height:1.45;box-shadow:0 6px 22px rgba(0,0,0,.12);z-index:40}
+  .thanks .tx{position:absolute;right:8px;top:6px;background:none;border:0;font-size:16px;color:var(--muted);cursor:pointer}
+  .thanks .tb{display:flex;gap:12px;align-items:center;margin-top:9px}
+  .thanks .tb a.dbtn{background:#2e2e2e;color:#fff;border-radius:999px;padding:7px 16px;text-decoration:none;font-weight:600}
+  .thanks .tb button{background:none;border:0;padding:0;font:inherit;font-size:13px;color:var(--muted);text-decoration:underline;cursor:pointer}
   h3.pe{font-family:var(--serif);font-style:italic;font-weight:600;font-size:19px;margin:16px 0 6px}
   .pex p{margin:0 0 8px}
   .pex.clamp{max-height:9.6em;overflow:hidden;position:relative}
@@ -234,6 +245,8 @@
     <span class="donwrap" id="donwrap" hidden><button type="button" class="pill" id="donbtn" aria-expanded="false"><span class="heart" aria-hidden="true">♥</span> Keep it free</button>
       <div class="donpop" id="donpop" hidden>Bill Watch is free, ad-free and volunteer run. A few dollars covers the cost of the API
         connections and AI reading of every bill. Donations <b>never</b> affect how bills are rated.
+        <div class="goal" id="dongoal" hidden><div class="gnums"><span id="donraised"></span><span id="dongoaltxt"></span></div>
+          <div class="gbar" id="donbar"><i id="donfill"></i></div><div class="gsub" id="donmonth"></div></div>
         <a class="dbtn" id="donlink" target="_blank" rel="noopener">Chip in</a></div></span>
     <span class="slogan slogan-m">See what Congress is doing, and do something about it.</span></div>
   <h1>Federal Bill Watch</h1>
@@ -371,6 +384,14 @@ async function init(){
   META=await getJSON("data/meta.json");
   if(META.report_url){ $("rpsite").hidden=false; $("rpsitelink").href=reportUrl("Whole site").replace(/&amp;/g,"&"); }
   if(META.donate_url){ $("donwrap").hidden=false; $("donlink").href=/^https?:\/\//i.test(META.donate_url)?META.donate_url:"#"; }
+  if(META.donate_url && META.donate_goal>0){
+    const g=META.donate_goal, r=Math.min(META.donate_raised||0,g), money=n=>"$"+Math.round(n).toLocaleString();
+    $("dongoal").hidden=false;
+    $("dongoaltxt").textContent=`${money(g)} a month keeps it running`;
+    if(r>0){ $("donraised").textContent=`${money(META.donate_raised)} raised`; $("donfill").style.width=`${Math.round(r/g*100)}%`;
+      $("donmonth").textContent=`${new Date().toLocaleDateString(undefined,{month:"long"})} goal · resets on the 1st`; }
+    else { $("donbar").hidden=true; $("donraised").hidden=true; }
+  }
   $("updated").textContent=`Updated ${new Date(META.generated_at).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"})}`;
   $("footmeta").textContent=`${META.bill_count} open federal bills · ${META.zip_count.toLocaleString()} ZIP codes mapped`;
   $("state").innerHTML=Object.entries(STATES).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
@@ -563,6 +584,28 @@ function renderStats(){
   const BLURB={URGENT:"Misaligned with your values",SAFE:"Aligned with your values"};
   $("stats").innerHTML=Object.keys(c).map(k=>`<button class="stat ${k} ${FLAG===k?"on":""}" onclick="pickFlag('${k}')"><b>${c[k]}</b><span>${k}</span>${BLURB[k]?`<small>${BLURB[k]}</small>`:""}</button>`).join("");
 }
+// Thank people after they take action, then a gentle donate ask. Once per visit.
+let thanked=false;
+function thankOnce(kind){
+  if(thanked||!META||!/^https?:\/\//i.test(META.donate_url||""))return;
+  try{ if(sessionStorage.getItem("sc-thanked"))return; sessionStorage.setItem("sc-thanked","1"); }catch(e){}
+  thanked=true;
+  const line={call:"A call is one of the best ways to be heard, and you just made one.",
+    email:"Your message counts.", petition:"Petitions add up when people join in."}[kind];
+  const d=document.createElement("div"); d.className="thanks"; d.setAttribute("role","status");
+  d.innerHTML=`<button class="tx" type="button" aria-label="Close">✕</button><b>Thanks for speaking up.</b> ${line}
+    <div class="tb"><a class="dbtn" target="_blank" rel="noopener" href="${esc(META.donate_url)}">♥ Help keep Bill Watch free</a><button type="button">No thanks</button></div>`;
+  d.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>d.remove()));
+  d.querySelector("a").addEventListener("click",()=>setTimeout(()=>d.remove(),300));
+  setTimeout(()=>document.body.appendChild(d),900);
+}
+document.addEventListener("click",e=>{
+  const a=e.target.closest("a[href]"); if(!a)return;
+  const h=a.getAttribute("href")||"";
+  if(h.startsWith("tel:"))thankOnce("call");
+  else if(h.startsWith("mailto:"))thankOnce("email");
+  else if(/change\.org\/(start-a-petition|search)/.test(h))thankOnce("petition");
+});
 $("donbtn").addEventListener("click",e=>{const p=$("donpop");p.hidden=!p.hidden;e.currentTarget.setAttribute("aria-expanded",String(!p.hidden));e.stopPropagation();});
 document.addEventListener("click",e=>{if(!e.target.closest("#donwrap"))$("donpop").hidden=true;});
 function pickFlag(k){FLAG=FLAG===k?"":k;$("f-flag").value=FLAG;renderStats();renderBills();}

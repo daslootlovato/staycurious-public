@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-28T23:49:56Z",
+ "generated_at": "2026-12-29T03:40:15Z",
  "values": [
   {
    "id": "environment",
@@ -66,6 +66,8 @@
  "news_source": "rss",
  "subscribe_url": "https://script.google.com/macros/s/AKfycbxa-NHHEwD5M93w8FyvReG3dCMueHUNLHD9pJtduVpa8tX-QP0FQoMR_kLokBdvsNju/exec",
  "donate_url": "https://buy.stripe.com/eVq3cwbKic6mekx7jKg7e00",
+ "donate_goal": 35.0,
+ "donate_raised": 0.0,
  "report_url": "https://docs.google.com/forms/d/e/1FAIpQLSdiTQCbNPCGTESzzFaG6CauddySQs9RLijPPovHUH07yGiR-Q/viewform?usp=pp_url&entry.2092238618=BILLHERE",
  "zip_count": 33791,
  "members_with_money": 537,
