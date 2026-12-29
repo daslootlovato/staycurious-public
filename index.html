@@ -187,8 +187,10 @@
   .sufab .env{vertical-align:-4px;margin-right:4px}
   .pills{display:flex;gap:8px;align-items:center}
   .pill.lt{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink);display:inline-flex;align-items:center;gap:7px}
-  .actn{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:99px;background:var(--safe);color:#fff;font-size:12px;padding:0 5px;box-sizing:border-box}
-  @media (max-width:600px){.actlab{display:none}.pill.lt{padding:7px 12px}}
+  #actbtn{gap:5px;white-space:nowrap;font-size:13px;padding:6px 13px}
+  .actn{font-family:var(--serif);font-weight:600;font-size:16px;line-height:1}
+  .actlab{color:var(--muted);font-weight:500}
+  @media (max-width:600px){.actlab{display:none}#actbtn{padding:7px 12px}}
   @media (max-width:600px){body.hasact .donlab{display:none}body.hasact #donbtn{padding:7px 14px}}
   .actbg{position:fixed;inset:0;background:rgba(46,46,46,.35);z-index:70;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:40px 14px}
   .actpan{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:22px 24px;width:min(680px,100%);box-sizing:border-box;position:relative;box-shadow:0 10px 40px rgba(0,0,0,.18)}
@@ -282,12 +284,13 @@
 <symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></symbol>
 <symbol id="i-people" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></symbol>
 <symbol id="i-mega" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></symbol>
+<symbol id="i-care" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.1 3 5.5l7 7Z"/><path d="M12 5 9 8a2.2 2.2 0 0 0 0 3.1c.8.8 2.1.8 3 .1l2.1-1.9a2.8 2.8 0 0 1 3.8 0l3 2.7"/><path d="m18 15-2-2"/><path d="m15 18-2-2"/></symbol>
 <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
 <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
 </defs></svg>
 <div class="wrap">
   <div class="topbar"><span class="brand"><span class="wi" tabindex="0" role="img" aria-label="Made in Wisconsin, for all Americans"><img src="img/logo-96.png" width="36" height="36" alt=""><span class="tip" aria-hidden="true">Made in Wisconsin, for all Americans</span></span><span class="bname">Stay Curious<span class="slogan">See what Congress is doing, and do something about it.</span></span></span>
-    <span class="pills"><button type="button" class="pill lt" id="actbtn" hidden aria-haspopup="dialog"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-mega"/></svg><span class="actlab">Your activism</span><span class="actn" id="actn">0</span></button>
+    <span class="pills"><button type="button" class="pill lt" id="actbtn" hidden aria-haspopup="dialog"><svg class="ic" width="15" height="15" aria-hidden="true"><use href="#i-care"/></svg><b class="actn" id="actn">0</b><span class="actlab" id="actlab">actions</span></button>
     <span class="donwrap" id="donwrap" hidden><button type="button" class="pill" id="donbtn" aria-expanded="false" aria-label="Keep it free"><span class="heart" aria-hidden="true">♥</span><span class="donlab"> Keep it free</span></button>
       <div class="donpop" id="donpop" hidden>Bill Watch is free, ad-free and volunteer run. A few dollars covers the cost of the API
         connections and AI reading of every bill. Donations <b>never</b> affect how bills are rated.
@@ -650,7 +653,8 @@ function actRecord(el){
 }
 function actBadge(){
   const n=actYear(new Date().getFullYear()).length;
-  $("actbtn").hidden=!n; $("actn").textContent=n;
+  $("actbtn").hidden=!n; $("actn").textContent=n; $("actlab").textContent=n===1?"action":"actions";
+  $("actbtn").setAttribute("aria-label",`Your activism: ${n} ${n===1?"action":"actions"} this year`); $("actbtn").title=`Your ${new Date().getFullYear()} in activism`;
   document.body.classList.toggle("hasact",!!n);
 }
 const isSen=e=>/senator/i.test(e.role);
@@ -926,7 +930,7 @@ function fillDD(el,key,kind){
       <a class="act" href="https://www.change.org/start-a-petition" target="_blank" rel="noopener"${tk("pstart",null,b)}><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-pen"/></svg> Start a petition about ${esc(b.label)} on Change.org <span>↗</span></a>
       <a class="act" href="https://www.idealist.org/en/volunteer" target="_blank" rel="noopener"${tk("involve",null,b)}><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-people"/></svg> Get Involved in Organizations Near You <span>↗</span></a>
       <p class="small muted">Links go to outside sites. Listing a site isn't an endorsement of any group on it.</p>
-      ${actLoad().length?"":`<div class="actempty"><svg class="ic" width="15" height="15" aria-hidden="true"><use href="#i-mega"/></svg><span><b>Your Year in Activism</b> starts the first time you call, email or start a petition from a bill. It's saved only on this device.</span></div>`}`;
+      ${actLoad().length?"":`<div class="actempty"><svg class="ic" width="15" height="15" aria-hidden="true"><use href="#i-care"/></svg><span><b>Your Year in Activism</b> starts the first time you call, email or start a petition from a bill. It's saved only on this device.</span></div>`}`;
   } else {
     body.innerHTML=newsHtml(b.news);
   }
