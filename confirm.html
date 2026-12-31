@@ -22,12 +22,19 @@ h1{font-family:"Tinos","Times New Roman",serif;font-size:34px;margin:0 0 10px}
   const T=document.getElementById("t"), M=document.getElementById("m");
   const show=(a,b)=>{T.textContent=a;M.textContent=b;};
   const how={4:"with every update (about every 4 days)",7:"at most once a week",14:"at most every 2 weeks",30:"at most once a month"};
-  if(!["confirm","unsubscribe"].includes(action)||!id||!t){show("Link not recognized","Please use the link from your email, or sign up again on the site.");return;}
+  const psc=["psc_approve","psc_dismiss"].includes(action);
+  if(!["confirm","unsubscribe","psc_approve","psc_dismiss"].includes(action)||!id||!t){show("Link not recognized","Please use the link from your email, or sign up again on the site.");return;}
   fetch("data/meta.json").then(r=>r.json()).then(meta=>{
     const base=String(meta.subscribe_url||"");
     if(!/^https:\/\/script\.google\.com\/macros\/s\//.test(base)) throw new Error("no signup service");
     return fetch(base+"?action="+encodeURIComponent(action)+"&id="+encodeURIComponent(id)+"&t="+encodeURIComponent(t)+"&format=json");
   }).then(r=>r.json()).then(r=>{
+    if(psc){
+      if(!r.ok){show("Link expired","That case link is no longer valid.");return;}
+      if(r.status==="approved") show("Approved","“"+(r.subject||"This case")+"” will appear on the Wisconsin tab with the next site update.");
+      else show("Dismissed","“"+(r.subject||"This case")+"” won't be posted.");
+      return;
+    }
     if(!r.ok){show("Link expired","That link is no longer valid. You can sign up again on the site.");return;}
     if(r.status==="active") show("You're subscribed","You'll get an email "+(how[r.cadence_days]||how[4])+" when a federal bill misaligned with your values is new or moves forward. Every email has a one-click unsubscribe link. Tip: add staycuriouswi@gmail.com to your contacts so our emails don't land in spam.");
     else show("You're unsubscribed","You won't get any more Stay Curious Bill Watch emails. You can sign up again on the site anytime.");
