@@ -114,6 +114,16 @@
   .psc .pb{display:flex;flex-wrap:wrap;gap:8px}
   .psc .pb a{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--ink);border-radius:4px;padding:6px 12px;font-weight:700;font-size:13px;background:#fff;color:var(--ink);text-decoration:none}
   .psc .pb a.pri{background:var(--ink);color:#fff}
+  .opencomment{background:#fff;border:1.5px solid var(--ink);border-radius:8px;padding:16px 18px 14px;margin:6px 0 26px;max-width:800px;box-sizing:border-box}
+  .opencomment h2{margin-top:0}
+  .opencomment .psc{max-width:none}
+  .opencomment .pills{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 6px}
+  .opencomment .pills button{border:1.5px solid var(--ink);border-radius:999px;padding:4px 12px;font:inherit;font-size:13px;font-weight:600;background:#fff;color:var(--ink);cursor:pointer}
+  .opencomment .pills button.on{background:var(--ink);color:#fff}
+  .psc .ag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:3px;border:1px solid var(--line);background:#fff;color:var(--muted);margin-left:6px}
+  .psc .ag.dnr{color:#3f6b7c;border-color:#bcd0d8} .psc .ag.psc{color:#8a6d1c;border-color:#e6d6a6}
+  .pscdone{margin-top:12px} .pscdone summary{cursor:pointer;font-weight:700;font-size:14px}
+  .pscnone{font-size:14px;color:var(--muted);margin:8px 0}
   .wiempty{background:var(--card);border:1px solid var(--line);border-left:6px solid #cfcbc4;border-radius:4px;padding:18px 20px;max-width:760px}
   .wiempty b{font-family:"Tinos","Times New Roman",serif;font-size:21px;display:block;margin-bottom:4px}
   @media (max-width:600px){.findrow2{flex-direction:column}.findrow2 .go{width:100%}.tabs button{flex:1;padding:10px 6px 9px}}
@@ -373,6 +383,14 @@
     </div>
 
     <div id="pane-wi" hidden>
+      <section class="opencomment" id="wi-psc" hidden>
+        <h2>Open for public comment</h2>
+        <p class="small muted" style="margin:-4px 0 8px;max-width:760px">Environmental permits from the Wisconsin DNR and utility changes before the Public Service Commission (PSC). Anyone can comment before the deadline.</p>
+        <div class="pills" id="wi-psc-pills" role="group" aria-label="Filter"></div>
+        <div id="wi-psc-list"></div>
+        <details class="pscdone" id="wi-psc-donewrap" hidden><summary id="wi-psc-donesum">Recent decisions</summary><div id="wi-psc-done"></div></details>
+        <p class="small muted" style="margin:10px 0 0">Stay Curious doesn't take sides on these items. Links go to the agencies' official sites.</p>
+      </section>
       <h2>Your Wisconsin legislators</h2>
       <div class="where" id="wi-where"></div>
       <div id="wi-note"></div>
@@ -384,12 +402,6 @@
         <div class="small" id="wi-addrmsg" aria-live="polite"></div>
       </form>
       <div class="reps" id="wi-reps" style="margin-top:14px"></div>
-      <div id="wi-psc" hidden>
-        <h2>Utility decisions</h2>
-        <p class="small muted" style="margin:-4px 0 10px;max-width:760px">Cases before the Wisconsin Public Service Commission (PSC), which approves utility rates and power deals, including for data centers. Anyone can comment.</p>
-        <div id="wi-psc-list"></div>
-        <p class="small muted" style="margin:6px 0 0">Stay Curious doesn't take sides on these cases. Links go to the PSC's official site.</p>
-      </div>
       <h2>Wisconsin bills, flagged by your values</h2>
       <div class="stats" id="wi-stats"></div>
       <div class="bills" id="wi-bills"></div>
@@ -554,21 +566,36 @@ function renderWiPsc(){
   const cs=Array.isArray(WI.psc)?WI.psc:[];
   $("wi-psc").hidden=!cs.length; if(!cs.length) return;
   const icon=n=>`<svg class="ic" width="15" height="15" aria-hidden="true"><use href="#i-${n}"/></svg>`;
-  $("wi-psc-list").innerHTML=cs.map(c=>{
-    const st=c.status||"";
-    const lab=st==="open"?`Open for comments${c.comment_deadline?" · closes "+pscDate(c.comment_deadline):""}`
+  const okUrl=u=>/^https:\/\/(apps\.psc\.wi\.gov|psc\.wi\.gov|dnr\.wisconsin\.gov|apps\.dnr\.wi\.gov)\//.test(u||"");
+  const card=c=>{
+    const st=c.status||"", dnr=c.agency==="DNR";
+    const lab=st==="open"?(c.comment_deadline?"Comments close "+pscDate(c.comment_deadline):"Open for comments")
       :st==="hearing"?"Hearing scheduled":st==="closed"?"Comments closed · decision pending"
       :`Decided${c.decided_on?" · "+pscDate(c.decided_on):""}`;
+    const tag=(dnr?"DNR":"PSC")+" · "+(c.kind||(dnr?"Permit":"Utility change"));
+    const ident=c.docket?"Docket "+c.docket:c.permit?"Permit "+c.permit:"";
+    const meta=[c.where,ident,c.utility].filter(Boolean).map(esc).join(" · ");
     const facts=[c.who?`<span><b>Who it affects:</b> ${esc(c.who)}</span>`:"",(st==="open"||st==="hearing")&&c.hearing?`<span><b>Public hearing:</b> ${esc(c.hearing)}</span>`:""].filter(Boolean).join("");
-    const canComment=(st==="open"||st==="hearing")&&/^https:\/\/apps\.psc\.wi\.gov\//.test(c.comment_url||"");
-    const caseOk=/^https:\/\/apps\.psc\.wi\.gov\//.test(c.case_url||"");
-    return `<div class="psc ${esc(st)}"><span class="st">${esc(lab)}</span>
-      <div class="pt">${esc(c.title||"")}</div>
-      <div class="pm">${c.docket?"Docket "+esc(c.docket):""}${c.utility?(c.docket?" · ":"")+esc(c.utility):""}</div>
-      ${c.what?`<p class="pw">${esc(c.what)}</p>`:""}
-      ${facts?`<div class="pf">${facts}</div>`:""}
-      <div class="pb">${canComment?`<a class="pri" href="${esc(c.comment_url)}" target="_blank" rel="noopener">${icon("pen")} File a comment</a>`:""}${caseOk?`<a href="${esc(c.case_url)}" target="_blank" rel="noopener">${icon("doc")} ${st==="decided"?"Read the decision":"Read the case"}</a>`:""}</div></div>`;
-  }).join("");
+    const live=st==="open"||st==="hearing";
+    const comment=live&&okUrl(c.comment_url)?`<a class="pri" href="${esc(c.comment_url)}" target="_blank" rel="noopener">${icon("pen")} ${dnr?"How to comment":"File a comment"}</a>`:"";
+    const read=okUrl(c.case_url)&&!(dnr&&live&&c.case_url===c.comment_url)?`<a href="${esc(c.case_url)}" target="_blank" rel="noopener">${icon("doc")} ${st==="decided"?"Read the decision":dnr?"Read the notice":"Read the case"}</a>`:"";
+    return `<div class="psc ${esc(st)}"><span class="st">${esc(lab)}</span><span class="ag ${dnr?"dnr":"psc"}">${esc(tag)}</span>
+      <div class="pt">${esc(c.title||"")}</div>${meta?`<div class="pm">${meta}</div>`:""}
+      ${c.what?`<p class="pw">${esc(c.what)}</p>`:""}${facts?`<div class="pf">${facts}</div>`:""}
+      <div class="pb">${comment}${read}</div></div>`;
+  };
+  const open=cs.filter(c=>c.status!=="decided"), done=cs.filter(c=>c.status==="decided");
+  const f=WI.pscFilter||"all", nD=open.filter(c=>c.agency==="DNR").length, nP=open.length-nD;
+  const pills=[["all",`All (${open.length})`],["DNR",`DNR permits (${nD})`],["PSC",`Utility changes (${nP})`]];
+  $("wi-psc-pills").hidden=!open.length;
+  $("wi-psc-pills").innerHTML=pills.map(([k,t])=>`<button type="button" class="${f===k?"on":""}" aria-pressed="${f===k}" data-f="${k}">${t}</button>`).join("");
+  $("wi-psc-pills").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{WI.pscFilter=b.dataset.f;renderWiPsc();}));
+  const shown=open.filter(c=>f==="all"||(f==="DNR")===(c.agency==="DNR"));
+  $("wi-psc-list").innerHTML=shown.length?shown.map(card).join(""):`<p class="pscnone">${open.length?"Nothing open in this group right now.":"Nothing is open for comment right now. New items show up here as soon as they're posted."}</p>`;
+  $("wi-psc-donewrap").hidden=!done.length;
+  $("wi-psc-donesum").textContent=`Recent decisions (${done.length})`;
+  $("wi-psc-done").innerHTML=done.map(card).join("");
+  if(!open.length) $("wi-psc-donewrap").open=true;
 }
 function showWiReps(zip,sen,asm,exact){
   const pick=(ch,ns)=>ns.map(n=>(WI.members[ch]||{})[n]||{bioguide:`wi-${ch}-${n}`,name:"Seat to be filled",party:"",district:n,
