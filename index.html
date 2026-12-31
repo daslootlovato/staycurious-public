@@ -139,6 +139,8 @@
   .gone .big{font-family:"Tinos","Times New Roman",serif;font-size:24px;font-weight:700;line-height:1.2;margin:0 0 6px}
   .gone.wait{border-left-color:#cfcbc4}
   .gone .tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5f5b55;background:#ecebe7;border-radius:3px;padding:3px 8px;margin:0 0 8px}
+  .vetonote{margin-top:8px;background:#f3dcd8;color:#5c241e;border-radius:4px;padding:8px 10px;font-size:13px;line-height:1.45}
+  .vetonote a{color:inherit} .vetonote .ov{margin:4px 0}
   .gone.law{border-left-color:var(--safe)} .gone.dead{border-left-color:var(--urgent)}
   .gone .big b{letter-spacing:.04em}
   .closedhd{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:18px 0 8px}
@@ -840,11 +842,19 @@ document.addEventListener("click",e=>{if(!e.target.closest("#donwrap"))$("donpop
 function pickFlag(k){FLAG=FLAG===k?"":k;$("f-flag").value=FLAG;renderStats();renderBills();}
 ["f-flag","f-phase","f-sort","f-text"].forEach(id=>$(id).addEventListener("input",()=>{FLAG=$("f-flag").value;renderStats();renderBills();}));
 
+function vetoBox(st){
+  const d=st.veto_date||st.last_action_date;
+  const when=d?" on "+new Date(String(d).slice(0,10)+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}):"";
+  const ov=(st.override||[]).map(o=>`<div>${esc(o.chamber||"")}: ${o.passed?"voted to override":"override failed"}, ${o.yea}–${o.nay} (needed ${o.needed})</div>`).join("");
+  const link=/^https:\/\/www\.congress\.gov\//.test(st.actions_url||"")?` <a href="${esc(st.actions_url)}" target="_blank" rel="noopener">See every action ↗</a>`:"";
+  return `<div class="vetonote"><b>Vetoed by ${esc(st.vetoed_by||"the President")}${esc(when)}.</b>${ov?`<div class="ov">${ov}</div>`:" "}${st.outcome?`<b>${esc(st.outcome)}.</b>`:esc(st.veto_note||"")}${link}</div>`;
+}
 function track(st){
   const p=st.progress||0;
   return `<div class="track"><div class="bar"><div class="fill" style="width:${p}%;background:${PHASE_COLOR[st.phase]||"var(--middle)"}"></div></div>
     <div class="steps">${STEPS.map((s,i)=>`<span><span class="lg">${s}</span><span class="sh">${STEPS_SHORT[i]}</span></span>`).join("")}</div>
-    <div class="stagetxt"><span class="phase" style="color:${PHASE_COLOR[st.phase]}">${esc(st.phase||"")}</span> · ${esc(st.stage_label||"")} <span class="muted small">(${p}% of the way)</span></div></div>`;
+    <div class="stagetxt"><span class="phase" style="color:${PHASE_COLOR[st.phase]}">${esc(st.phase||"")}</span> · ${esc(st.stage_label||"")} <span class="muted small">(${p}% of the way)</span></div>
+    ${st.stage==="vetoed"?vetoBox(st):""}</div>`;
 }
 function myVotes(b){
   const out=[];
@@ -906,9 +916,11 @@ function goneHTML(b){
   const name=esc(b.s||b.t||"");
   const link=`<p class="small" style="margin:8px 0 0"><a href="${safeUrl(b.u)}" target="_blank" rel="noopener">Read it on Congress.gov ↗</a></p>`;
   if(b.st==="law") return `<div class="gone law"><p class="big">The bill you are searching for is <b>LAW</b>.</p>
-    <p class="small"><b>${esc(b.l)}</b> · ${name}</p><p class="small muted">Signed into law${when?" on "+when:""}.</p>${link}</div>`;
+    <p class="small"><b>${esc(b.l)}</b> · ${name}</p><p class="small muted">${esc(b.w||"Signed into law")}${when?" on "+when:""}.</p>${link}</div>`;
   if(b.st==="dead") return `<div class="gone dead"><p class="big">The bill you are searching for is now <b>DEAD</b>.</p>
     <p class="small"><b>${esc(b.l)}</b> · ${name}</p><p class="small muted">${esc(b.w||"It can no longer move forward.")}${when&&!/Congress$/.test(b.w||"")?" ("+when+")":""}</p>${link}</div>`;
+  if(b.st==="vetoed") return `<div class="gone dead"><p class="big">The bill you are searching for was <b>VETOED</b>.</p>
+    <p class="small"><b>${esc(b.l)}</b> · ${name}</p><p class="small muted">${esc(b.w||"Vetoed by the President.")}${when?" ("+when+")":""}</p>${link}</div>`;
   if(b.st==="passed") return `<div class="gone law"><p class="big">The resolution you are searching for has <b>PASSED</b>.</p>
     <p class="small"><b>${esc(b.l)}</b> · ${name}</p><p class="small muted">Adopted${when?" on "+when:""}. Resolutions like this don't need the President's signature.</p>${link}</div>`;
   if(b.st==="ceremonial") return `<div class="gone wait"><p class="tag">Ceremonial · Not reviewed</p><p class="small"><b>${esc(b.l)}</b> · ${name}</p>
